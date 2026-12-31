@@ -104,7 +104,7 @@ function particles() {
   cell(10, (u, v, r) => [1, smooth(0.14, 0, Math.abs(r - 0.8))]);                                              // ring
   cell(11, (u, v, r) => { const n = fbm(u * 3, v * 3, 5, 500); return [1, smooth(0.95, 0.15, r + (n - 0.5) * 1.1)]; }); // fire
   for (let i = 0; i < 2; i++) cell(12 + i, (u, v, r, a) => { // dirt spray
-    const n = fbm(Math.cos(a) * 5 + 8, Math.sin(a) * 5 + r * 3, 4, 520 + i); return [0.6 + n * 0.4, smooth(0.45, 0.62, n + 0.25 * (1 - r)) * smooth(1, 0.7, r)];
+    const n = fbm(Math.cos(a) * 5 + 8, Math.sin(a) * 5 + r * 3, 4, 520 + i); return [0.6 + n * 0.4, smooth(0.3, 0.75, n * 0.55 + fbm(u * 4 + 3, v * 4 + 3, 4, 530 + i) * 0.55 + 0.2 * (1 - r)) * smooth(1, 0.35, r) * 0.85];
   });
   cell(14, (u, v, r) => [0.2, smooth(0.55, 0.2, r + (fbm(u * 5, v * 5, 3, 540) - 0.5) * 0.5) * 0.9]);           // bullet hole
   cell(15, () => [1, 1]);
