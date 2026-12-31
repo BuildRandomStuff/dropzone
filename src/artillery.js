@@ -1,0 +1,40 @@
+import * as THREE from 'three';
+import { cbox, tube, merge, paint, boxUV, slab } from './geo.js';
+import { V, rand, pick, clamp } from './util.js';
+
+const G = 9.8, m = new THREE.Matrix4(), q = new THREE.Quaternion(), a = V(), b = V(), one = V(1, 1, 1), Z = V(0, 0, -1), S = V();
+
+function howitzer() { // carriage and barrel, facing -Z
+  const col = 0x515a3e, dk = 0x33382a, wheel = (x) => [paint(tube(0.62, 0.62, 0.16, 18).rotateY(Math.PI / 2).translate(x, 0.6, 0.1), 0x201e1b), paint(tube(0.4, 0.4, 0.19, 12).rotateY(Math.PI / 2).translate(x, 0.6, 0.1), dk), paint(tube(0.1, 0.1, 0.26, 8).rotateY(Math.PI / 2).translate(x, 0.6, 0.1), col)];
+  const base = boxUV(merge([...wheel(-1), ...wheel(1), paint(cbox(1.8, 0.2, 0.24, 0.04).translate(0, 0.62, 0.1), dk), paint(cbox(2.2, 1.15, 0.05, 0.01).rotateX(-0.12).translate(0, 1.2, -0.32), col), ...[-1, 1].map((s) => paint(cbox(0.16, 0.2, 3, 0.03).rotateX(0.13).rotateY(s * 0.24).translate(s * 0.62, 0.36, 1.6), dk)), ...[-1, 1].map((s) => paint(cbox(0.3, 0.4, 0.08, 0.02).translate(s * 0.98, 0.14, 3.0), dk))]), 1);
+  const barrel = boxUV(merge([paint(tube(0.1, 0.14, 2.9, 14).translate(0, 0, -1.5), col), paint(tube(0.16, 0.16, 0.36, 14).translate(0, 0, -2.85), dk), paint(cbox(0.36, 0.36, 0.6, 0.05).translate(0, 0, 0.15), dk), paint(tube(0.08, 0.08, 1.7, 10).translate(0, 0.2, -0.7), dk), paint(cbox(0.3, 0.16, 1.7, 0.03).translate(0, -0.19, -0.7), col)]), 1); return { base, barrel };
+}
+function monster() { // the big one
+  const col = 0x4a4f41, dk = 0x2c2f28, base = boxUV(merge([paint(tube(3, 3.1, 0.5, 28).rotateX(Math.PI / 2).translate(0, 0.55, 0), dk), ...[-1, 1].map((s) => paint(slab([[-2.2, 0], [2.6, 0], [1.4, 3], [-0.8, 3.3]], 0.35, 0.04).translate(s * 1.05, 0.75, 0), col)), paint(cbox(2.6, 0.5, 2, 0.06).translate(0, 1, 1.4), dk), ...[-1, 1].map((s) => paint(tube(0.5, 0.5, 0.3, 14).rotateY(Math.PI / 2).translate(s * 1.3, 3.4, 0), dk)), paint(cbox(1.2, 0.9, 1.2, 0.08).translate(-1.9, 1.2, 1.2), col), ...[0, 1, 2, 3, 4].map((i) => paint(cbox(0.8, 0.07, 0.25, 0.01).translate(1.8, 0.9 + i * 0.4, 1.9 - i * 0.3), dk))]), 0.7);
+  const barrel = boxUV(merge([paint(tube(0.42, 0.68, 11, 20).translate(0, 0, -5), col), paint(tube(0.55, 0.55, 0.7, 20).translate(0, 0, -10.4), dk), paint(tube(0.78, 0.78, 1.6, 20).translate(0, 0, 0.6), dk), paint(cbox(1.3, 1.3, 0.9, 0.1).translate(0, 0, 1.6), col), ...[-1, 1].map((s) => paint(tube(0.2, 0.2, 4.6, 12).translate(s * 0.55, 0.62, -1.6), dk)), ...[-2.6, -5, -7.4].map((z) => paint(tube(0.66 + z * 0.018, 0.68 + z * 0.018, 0.3, 20).translate(0, 0, z), dk))]), 0.7); return { base, barrel };
+}
+
+/** Guns on both sides fire for the whole match. Every shell is a real object that whistles in. */
+export class Artillery {
+  constructor(game, map) {
+    this.g = game; this.map = map; this.guns = map.howitzers; this.shells = []; this.focus = null; const mat = map.mats.metal, H = howitzer(), B = monster(), sm = this.guns.filter((h) => !h.big), bg = this.guns.filter((h) => h.big), mk = (g, n) => { const x = new THREE.InstancedMesh(g, mat, n); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; map.group.add(x); return x; };
+    this.sm = sm; this.bg = bg; this.bs = mk(H.base, sm.length); this.br = mk(H.barrel, sm.length); this.Bs = mk(B.base, bg.length); this.Br = mk(B.barrel, bg.length); for (const [l, ms] of [[sm, this.bs], [bg, this.Bs]]) l.forEach((h, i) => { h.elev = h.big ? 0.72 : 0.7; ms.setMatrixAt(i, h.site.m); }); this._barrels();
+    this.shellMesh = new THREE.InstancedMesh(merge([paint(tube(0.02, 0.1, 0.24, 10).translate(0, 0, -0.26), 0x6d6a4a), paint(tube(0.1, 0.09, 0.32, 10), 0x47483a)].map((g) => boxUV(g, 1))), mat, 40); this.shellMesh.frustumCulled = false; this.shellMesh.count = 0; map.group.add(this.shellMesh);
+    for (const h of this.guns) { const c = h.site.pt(0, h.big ? 1.6 : 0.8, h.big ? 0 : 0.6); map.world.addBox(c.x, c.y, c.z, h.big ? 1.6 : 1.1, h.big ? 1.8 : 0.8, h.big ? 2.2 : 0.7, h.site.q, { kind: 'metal' }); }
+  }
+  _barrels() { for (const [l, ms, y] of [[this.sm, this.br, 1.25], [this.bg, this.Br, 3.9]]) { l.forEach((h, i) => { q.setFromAxisAngle(a.set(1, 0, 0), h.elev).premultiply(h.site.q); b.set(0, 0, h.back).applyQuaternion(q); m.compose(h.site.pt(0, y, 0).add(b), q, one); ms.setMatrixAt(i, m); h.muzzle = V(0, 0, h.big ? -10.9 : -3.1).applyMatrix4(m); }); ms.instanceMatrix.needsUpdate = true; } }
+  target(team, big) {
+    const s = team ? 1 : -1, P = this.g.player.head, r = Math.random(); if (team === 0 && this.focus && this.focus.t > 0) return V(this.focus.x + rand(-9, 9), 0, this.focus.z + rand(-9, 9)); if (team === 1 && r < (big ? 0.12 : 0.17) && this.g.playerVisible) { const k = rand(6.28), d = rand(7, 38); return V(P.x + Math.cos(k) * d, 0, P.z + Math.sin(k) * d); }
+    if (r < 0.52) return V(rand(-115, 115), 0, s * rand(40, 84)); if (r < 0.8) return V(rand(-105, 105), 0, rand(-45, 45)); return V(rand(-105, 105), 0, s * rand(110, 205));
+  }
+  fire(h, at) {
+    const p = h.muzzle, big = h.big, to = at || this.target(h.team, big); to.x = clamp(to.x, -150, 150); to.z = clamp(to.z, -245, 245); to.y = this.map.height(to.x, to.z); const T = big ? 8 : rand(5.6, 7), v = V((to.x - p.x) / T, (to.y - p.y) / T + G * T / 2, (to.z - p.z) / T); if (this.shells.length < 40) this.shells.push({ p: p.clone(), v, t: 0, T, big, team: h.team, to: to.clone(), w: false });
+    h.back = big ? 1.6 : 0.7; const g = this.g, dd = p.distanceTo(g.player.head), d = a.copy(v).normalize(); if (dd < 170) { g.fx.muzzle(p, d, big ? 9 : 4, 0); for (let i = 0; i < (big ? 12 : 4); i++) g.fx.smoke(p, { vx: d.x * rand(4, 16) + rand(-2, 2), vy: d.y * rand(4, 12), vz: d.z * rand(4, 16) + rand(-2, 2), s0: big ? 2 : 0.8, s1: big ? 9 : 3.6, col: [0.5, 0.48, 0.45], col1: [0.4, 0.4, 0.4], a: 0.5, drag: 1.6, life: rand(2, 4) }); if (big) for (let i = 0; i < 14; i++) { const k = i / 14 * 6.28; g.fx.smoke(b.set(p.x + Math.cos(k) * 2, this.map.height(p.x, p.z) + 0.4, p.z + Math.sin(k) * 2), { vx: Math.cos(k) * 9, vy: 0.6, vz: Math.sin(k) * 9, s0: 1, s1: 5, col: [0.33, 0.29, 0.24], a: 0.4, drag: 2, life: 2.4 }); } } if (dd < 130) g.fx.light(p.x, p.y, p.z, 0xffa850, big ? 900 : 260, big ? 0.3 : 0.16, big ? 90 : 45); g.audio.play(dd < 110 ? 'cannon' : 'boomFar', { pos: p, gain: big ? 1.3 : 0.75, ref: big ? 34 : 15, rate: big ? 0.62 : rand(0.92, 1.1), travel: true }); if (big && dd < 60) g.shake(0.6 * (1 - dd / 60));
+  }
+  update(dt) {
+    const g = this.g, P = g.player.head; if (this.focus) this.focus.t -= dt; let mv = false; for (const h of this.guns) { if (h.destroyed) continue; h.t -= dt * (h.team === 0 && this.focus?.t > 0 ? 2.5 : 1); if (h.t <= 0) { h.t = h.big ? rand(13, 19) : rand(4.2, 8); this.fire(h); } if (h.back > 0.001) { h.back = Math.max(0, h.back - dt * (h.big ? 0.7 : 0.6)); mv = true; } } if (mv) this._barrels(); let n = 0; const keep = [];
+    for (const s of this.shells) { s.t += dt; if (s.t >= s.T) { this._land(s); continue; } a.copy(s.v); a.y -= G * s.t; b.copy(s.p).addScaledVector(s.v, s.t); b.y -= G * s.t * s.t / 2; if (!s.w && s.T - s.t < 2.1) { s.w = true; const d = Math.hypot(P.x - s.to.x, P.z - s.to.z); if (d < 85) g.audio.play('whistle', { pos: s.to, gain: (s.big ? 1.2 : 0.8), ref: 13, rate: (s.big ? 0.72 : rand(0.95, 1.12)) }); if (d < 16 && s.team === 1 && !g.player.dead) g.hint('incoming', 'INCOMING! That whistle means a shell is landing near you. Get low or get inside.'); } if (s.t < 1.2 || s.T - s.t < 1.5) if (Math.random() < dt * 30) g.fx.smoke(b, { s0: 0.2, s1: 1.1, life: 0.8, a: 0.22, col: [0.6, 0.6, 0.6], vx: 0, vy: 0, vz: 0 }); if (n < 40) { q.setFromUnitVectors(Z, a.normalize()); m.compose(b, q, S.setScalar(s.big ? 3.4 : 1.4)); this.shellMesh.setMatrixAt(n++, m); } keep.push(s); } this.shells = keep; this.shellMesh.count = n; this.shellMesh.visible = n > 0; if (n) this.shellMesh.instanceMatrix.needsUpdate = true;
+  }
+  _land(s) { this.g.explode({ pos: s.to, inner: s.big ? 7 : 3.2, outer: s.big ? 24 : 12, dmg: 85, team: s.team, size: s.big ? 2.7 : 1.15, crater: s.big ? 4.6 : rand(1.7, 2.6), by: 'shell' }); }
+}
+export { pick };

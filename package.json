@@ -1,0 +1,12 @@
+{
+  "name": "dropzone-vr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser VR war game with arm locomotion",
+  "scripts": {
+    "start": "node tests/serve.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "devDependencies": { "iwer": "^2.0.0", "three": "0.188.0" }
+}
