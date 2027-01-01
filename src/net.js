@@ -121,6 +121,7 @@ export class Net {
   on_sho(m) { if (this.live) for (const s of m.l) this.g.army.netShot(s); }
   on_hit(m) { if (!this.live) return; const s = this.g.army.list[m.i]; if (s && !s.dead) this.g.army.hurt(s, m.d, { by: 'mate', pid: m.f, weapon: m.w, head: m.h, dir: vec(m.r), force: m.o, blast: m.b, point: m.p ? vec(m.p) : null }); }
   on_kill(m) { const g = this.g; g.onKill({ team: 1 - g.team }, { by: 'player', weapon: m.w, head: m.h }); if (m.r) g.save.progress('raider'); }
+  on_veil(m) { if (this.live) this.g.veil(vec(m.p), m.r, m.l, true); }
   on_tank() { this.g.save.add(15, 'Tank destroyed'); this.g.save.progress('tank'); }
   on_dmg(m) { const P = this.g.player; if (this.live && P.mode !== 'cine') P.damage(Math.min(999, Math.max(0, +m.n || 0)), m.pl && this.mates.get(m.f)?.team !== this.g.team ? { by: 'mate', pid: m.f, weapon: m.w, head: !!m.h } : { by: 'enemy' }); if (this.live && Array.isArray(m.q)) this.g.wounds.take(m.q[0] ? 1 : 0, !!m.q[1], +m.q[2] || 1); }
   on_slain(m) { const g = this.g, k = this.mates.get(m.f); if (!k) return; g.onKill({ team: 1 - g.team }, { by: 'player', weapon: m.w, head: m.h }); g.say('You got ' + k.name, 2.4); }

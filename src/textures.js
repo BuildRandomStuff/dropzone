@@ -4,7 +4,7 @@ import { fbm, noise, clamp01, smooth, rng } from './util.js';
 // Every texture in the game is generated here, so there is nothing to download.
 const S = 512;
 
-function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+export function canvas(w, h = w) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
 function finish(c, { srgb = true, repeat = true, aniso = 4 } = {}) {
   const t = new THREE.CanvasTexture(c);

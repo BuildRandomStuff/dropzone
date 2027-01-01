@@ -3,9 +3,9 @@ import { BOX, VOL } from './light.js';
 
 // One small block of numbers that every material reads: air, mist, sunlight haze, weather on surfaces and colour grading.
 // It costs almost nothing per pixel, so it is safe on a headset where full-screen effects are not.
-const D = new Float32Array(24); export const SHARED = { value: D };
-/* 0: sun direction, haze strength | 1: haze colour, mist density | 2: mist height, mist floor, contrast, colour | 3: shadow tint, film | 4: snow, wet, flash, time | 5: fog colour */
-export const DECL = '#ifndef DZ_U\n#define DZ_U\nuniform vec4 uDZ[6];\n// Mie scattering: how strongly haze throws sunlight forward, towards you (Henyey-Greenstein, one wide and one tight lobe)\nfloat dzMie(float m){ float a=1.36-1.2*m, b=1.6724-1.64*m; return 0.0135/(a*sqrt(a))+0.0042/(b*sqrt(b)); }\n#endif\n';
+const D = new Float32Array(32); export const SHARED = { value: D };
+/* 0: sun direction, haze strength | 1: haze colour, mist density | 2: mist height, mist floor, contrast, colour | 3: shadow tint, film | 4: snow, wet, flash, time | 5: fog colour | 6: headlight place, power | 7: headlight direction, cone */
+export const DECL = '#ifndef DZ_U\n#define DZ_U\nuniform vec4 uDZ[8];\n// Mie scattering: how strongly haze throws sunlight forward, towards you (Henyey-Greenstein, one wide and one tight lobe)\nfloat dzMie(float m){ float a=1.36-1.2*m, b=1.6724-1.64*m; return 0.0135/(a*sqrt(a))+0.0042/(b*sqrt(b)); }\n#endif\n';
 for (const k in ShaderLib) if (ShaderLib[k].uniforms) Object.assign(ShaderLib[k].uniforms, { uDZ: SHARED, uDZB: BOX, uDZV: VOL });
 ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
 ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogW=mvPosition.xyz*mat3(viewMatrix);\n#endif';
@@ -23,7 +23,7 @@ vec4 dzVol(vec3 n){ vec3 q=(cameraPosition+vFogW+n*0.75-uDZB[0].xyz)*uDZB[1].xyz
 { const put = (k, a, b) => { if (!ShaderChunk[k].includes(a)) console.warn('light field not installed', k); ShaderChunk[k] = ShaderChunk[k].replace(a, b); };
   ShaderChunk.lights_fragment_begin = '#ifdef USE_FOG\nvec4 dzL=dzVol((vec4(normalize(nonPerturbedNormal+normal),0.0)*viewMatrix).xyz);\n#endif\n' + ShaderChunk.lights_fragment_begin; const i = ShaderChunk.lights_fragment_begin.indexOf('getDirectionalLightInfo( directionalLight, directLight );'); if (i < 0) console.warn('sun light not installed');
   ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n#ifdef USE_FOG\ndirectLight.color*=mix(1.0,dzL.b,uDZ[5].w>0.5?smoothstep(22.0,32.0,length(vFogW)):1.0);\n#endif');
-  put('lights_fragment_end', '#if defined( RE_IndirectDiffuse )', '#if defined( RE_IndirectDiffuse )\n#ifdef USE_FOG\n{ float a=0.2+0.8*pow(dzL.a,0.7); irradiance*=a; irradiance+=vec3(1.0,0.74,0.46)*dzL.r*uDZB[1].w+vec3(1.0,0.42,0.13)*dzL.g*uDZB[0].w; }\n#endif');
+  put('lights_fragment_end', '#if defined( RE_IndirectDiffuse )', '#if defined( RE_IndirectDiffuse )\n#ifdef USE_FOG\n{ float a=0.2+0.8*pow(dzL.a,0.7); irradiance*=a; irradiance+=vec3(1.0,0.74,0.46)*dzL.r*uDZB[1].w+vec3(1.0,0.42,0.13)*dzL.g*uDZB[0].w;\nif(uDZ[6].w>0.0){ vec3 hb=cameraPosition+vFogW-uDZ[6].xyz; float hl=max(length(hb),0.5); hb/=hl; irradiance+=vec3(1.0,0.91,0.74)*uDZ[6].w*smoothstep(uDZ[7].w,mix(uDZ[7].w,1.0,0.55),dot(hb,uDZ[7].xyz))*max(0.0,0.12-0.88*dot((vec4(normal,0.0)*viewMatrix).xyz,hb))/(1.0+hl*hl*0.0035); } }\n#endif');
   put('lights_fragment_end', '#if defined( RE_IndirectSpecular )', '#if defined( RE_IndirectSpecular )\n#ifdef USE_FOG\nradiance*=0.04+0.96*dzL.a*dzL.a; radiance+=vec3(1.0,0.66,0.36)*dzL.r*uDZB[1].w*0.12;\n#endif'); }
 ShaderChunk.fog_fragment = '';
 ShaderChunk.tonemapping_fragment = '#ifdef USE_FOG\ngl_FragColor.rgb=dzFog(gl_FragColor.rgb);\n#endif\n' + ShaderChunk.tonemapping_fragment;
@@ -61,4 +61,6 @@ const c = new Color();
 export function setLook(l, renderer, exposure) { const f = FILTERS.find((x) => x.id === l.filter) || FILTERS[0]; D[10] = f.k + (l.contrast - 0.5) * 0.7; D[11] = Math.max(-1, f.s + (l.color - 0.5) * 1.1); D[12] = f.t[0]; D[13] = f.t[1]; D[14] = f.t[2]; D[15] = f.f; renderer.toneMappingExposure = exposure * Math.pow(2, (l.bright - 0.5) * 2.4); }
 export function setAir(o) { D.set([o.dir.x, o.dir.y, o.dir.z, o.haze], 0); c.set(o.sun); D.set([c.r, c.g, c.b, o.mist, o.mistH, o.mistY ?? -2], 4); D[16] = o.snow; D[17] = o.wet; }
 export function setFogCol(k, flash, t) { D[20] = k.r; D[21] = k.g; D[22] = k.b; D[18] = flash; D[19] = t; BOX.value[3] = 13 * (0.86 + Math.sin(t * 11) * 0.07 + Math.sin(t * 17.3) * 0.07); BOX.value[7] = 15; }
+/** The headlight of whatever you are driving. One lamp, worked out in every material, with no extra light for the renderer to carry. */
+export function setBeam(p, d, power, cone = 0.9) { D[27] = power; if (!power) return; D[24] = p.x; D[25] = p.y; D[26] = p.z; D[28] = d.x; D[29] = d.y; D[30] = d.z; D[31] = cone; }
 export const nearShadows = (on) => { D[23] = on ? 1 : 0; };

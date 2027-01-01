@@ -1,7 +1,7 @@
 import { open } from './lib.mjs';
 /** Starts the game inside a virtual Quest 3, in a landed test-mode match, with helpers for moving the hands. */
-export async function xr(port, { test = true, god = false, plane = false, map = 'trenches' } = {}) {
-  const g = await open({ xr: true, port, w: 640, h: 360 }), { page } = g; await page.click('#vr', { timeout: 8000 }); await page.waitForFunction(() => game.input.xr, null, { timeout: 20000, polling: 100 });
+export async function xr(port, { test = true, god = false, plane = false, map = 'trenches', w = 640, h = 360 } = {}) {
+  const g = await open({ xr: true, port, w, h }), { page } = g; await page.click('#vr', { timeout: 8000 }); await page.waitForFunction(() => game.input.xr, null, { timeout: 20000, polling: 100 });
   await page.evaluate(async ({ test, god, plane, map }) => {
     const D = window.xrDevice, C = [D.controllers.left, D.controllers.right], T = window.T = {}; const frame = game.frame.bind(game); let q = []; const draw = game.renderer.render.bind(game.renderer);
     game.frame = (dt, f) => { for (let k = 0; k < (T.fast || 1); k++) frame(1 / 72, f); const w = q; q = []; w.forEach((r) => r()); }; T.render = (on) => { game.renderer.render = on ? draw : () => {}; }; T.render(false);
