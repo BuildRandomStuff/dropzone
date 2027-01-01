@@ -28,7 +28,7 @@ export class Player {
     }
     if (!I.xr) { this.camera.position.copy(I.head.pos); this.camera.quaternion.copy(I.head.quat); }
   }
-  _deskHand(i, h) { const s = i ? 1 : -1, ads = this.input.mouse[2] ? 1 : 0; this._ads = lerp(this._ads || 0, ads, 0.12); const o = h.offset || (i ? [lerp(0.17, 0, this._ads), lerp(-0.19, this.adsY ?? -0.12, this._ads), lerp(-0.36, -0.34, this._ads)] : [-0.2, -0.3, -0.4]); h.raw.set(o[0], o[1], o[2]).applyQuaternion(this.headQ).add(this.head); h.q.copy(this.headQ); void s; }
+  _deskHand(i, h) { const s = i ? 1 : -1, ads = this.input.mouse[2] ? 1 : 0; this._ads = lerp(this._ads || 0, ads, 0.12); const o = h.offset || (i ? [lerp(0.17, 0, this._ads), lerp(-0.19, this.adsY ?? -0.12, this._ads), lerp(-0.36, this.adsZ ?? -0.34, this._ads)] : [-0.2, -0.3, -0.4]); h.raw.set(o[0], o[1], o[2]).applyQuaternion(this.headQ).add(this.head); h.q.copy(this.headQ); void s; }
   slot(name, out = V()) { const o = HOLSTER[name]; return out.set(o[0], o[1], o[2]).applyAxisAngle(UP, this.bodyYaw).add(this.head); }
 
   /** Move the whole body, sliding along anything solid. */

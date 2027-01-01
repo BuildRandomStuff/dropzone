@@ -3,6 +3,7 @@ import { merge } from './geo.js';
 import { MODELS, sculpted } from './models.js';
 import { TEX, pattern, PATTERNS } from './textures.js';
 import { addPod, podParts } from './bipod.js';
+import { addSight } from './scope.js';
 
 // Gun space: origin is the firing hand, -Z is forward, +Y is up. Units are metres.
 
@@ -84,7 +85,7 @@ export class Gun {
     this.id = id; this.def = GUNS[id]; const g = gunGeo(id), m = gunMat(id); this.geo = g;
     this.root = new THREE.Group(); this.kick = new THREE.Group(); this.root.add(this.kick);
     const mk = (geo, mat, parent = this.kick) => { if (!geo) return null; const x = new THREE.Mesh(geo, mat); x.castShadow = true; x.receiveShadow = true; parent.add(x); return x; };
-    const pod = podParts(id); mk(pod ? pod.fix : g.fix, m); addPod(this, m); this.skinMesh = mk(g.skin, gunMat(id, skin)); this.bolt = new THREE.Group(); this.kick.add(this.bolt); mk(g.bolt, m, this.bolt); this.boltSkin = mk(g.boltSkin, gunMat(id, skin), this.bolt);
+    const pod = podParts(id); mk(pod ? pod.fix : g.fix, m); addPod(this, m); addSight(this); this.skinMesh = mk(g.skin, gunMat(id, skin)); this.bolt = new THREE.Group(); this.kick.add(this.bolt); mk(g.bolt, m, this.bolt); this.boltSkin = mk(g.boltSkin, gunMat(id, skin), this.bolt);
     this.barrelMat = bare(homeOf(id)); /* its own copy, so only this barrel glows */ this.barrelMat.emissive = HOT.clone(); this.barrelMat.emissiveIntensity = 0;
     this.barrel = new THREE.Group(); this.kick.add(this.barrel); const bm = mk(g.barrel, this.barrelMat, this.barrel);
     if (g.barrelAxis) { this.barrel.position.set(g.barrelAxis[0], g.barrelAxis[1], 0); bm.position.set(-g.barrelAxis[0], -g.barrelAxis[1], 0); }

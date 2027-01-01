@@ -94,6 +94,7 @@ Press ZOMBIE APOCALYPSE on the mission board in the plane. It works on every map
 
 - They are slow, and two or three hits put you down. Every round brings more of them, tougher and a little quicker. A shot in the head always drops one.
 - Some just come walking at you. Others still carry a pistol, a rifle or a shotgun and fire wildly as they come. More of them are armed in later rounds.
+- There are no soldiers in this mode, on either side. It is only you, your friends and the dead.
 - There is always thick fog. You hear them before you see them.
 - From round two worse things turn up: the dead grown onto machine legs with rifles, big ones behind a shield, crawling bombs and drones. Dead pilots circle above, dive on you from round three, and bring bombers from round five. Shooting one down is worth 400 points.
 - You land with only your pistol. Hits and kills earn points, with more for heads and for the knife.
@@ -158,6 +159,7 @@ Planes and helicopters carry limited fuel, rounds, missiles and bombs. When you 
 - **Stims:** you start with two. One gives you full health, grows lost arms back and lets you shrug off most damage for ten seconds. Get more at your base or from a supply crate.
 - **Grenades:** you carry two, and they clear a wide circle. Get more at your base or from a supply crate.
 - **Bipods:** the Mauler 249, Buzzsaw 42, Longbow 98 and Reaper .50 have legs. Rest the front of the gun on sandbags, a wall, a window or the ground and they swing down by themselves. The gun then hardly kicks and one hand is enough. Lift it to move on.
+- **Scopes:** bring the scope right up to your eye and you look through it: Longbow 98 (6 times closer), Reaper .50 (8), Lynx A3 (4) and Scarab H (3). The bullet goes where the crosshair is. The Patriot 4 has a red dot. With a mouse, hold the right button.
 - **Shells:** the enemy guns aim at you now and then, mostly to your left or right. Sometimes one lands right beside you and only leaves your ears ringing.
 
 ## During a battle

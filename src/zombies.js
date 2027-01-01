@@ -91,11 +91,11 @@ export class Outbreak {
   alive() { return this.boss ? this.left + this.g.army.list.filter((s) => s.z && !s.dead).length : this.ln || 0; }
 
   // ---- The dead ----
-  /** Fill the field: your squad, and bodies waiting under the ground. */
-  deploy(A, map, Soldier) { const g = this.g; A.clear(); A.map = map; A.active = true; A.age = 0; A.born = g.time; A.nadeT = [1e9, 1e9]; A.dead ||= new DeadMesh(g.scene); const z = (map.dropZ || 118) * g.sg; for (let i = 0; i < 4; i++) { const s = new Soldier(0, 'squad', i); s.slot = i; s.pos.set(i * 3 - 4, map.height(i * 3 - 4, z), z); A.list.push(s); } for (let i = 0; i < ACTIVE; i++) A.list.push(infect(new Soldier(1, 'dead', i))); for (let i = 0; i < MACH; i++) { const s = infect(new Soldier(1, 'dead', i)); s.mach = true; A.list.push(s); } const crew = 1 + g.net.mates.size; this.lives = g.hard ? 0 : crew > 1 ? crew * 2 : 3; }
+  /** Fill the field with bodies waiting under the ground. There are no living soldiers here: only you and your friends. */
+  deploy(A, map, Soldier) { const g = this.g; A.clear(); A.map = map; A.active = true; A.age = 0; A.born = g.time; A.nadeT = [1e9, 1e9]; A.dead ||= new DeadMesh(g.scene); for (let i = 0; i < ACTIVE; i++) A.list.push(infect(new Soldier(1, 'dead', i))); for (let i = 0; i < MACH; i++) { const s = infect(new Soldier(1, 'dead', i)); s.mach = true; A.list.push(s); } const crew = 1 + g.net.mates.size; this.lives = g.hard ? 0 : crew > 1 ? crew * 2 : 3; }
   /** Night and ground fog, or a snowy night in the mountains. */
   sky(M) { return { id: 'dead', fall: M.snowy ? 0.4 : 0, fog: 0.75, bolt: 0, wind: 0.25, ev: [] }; }
-  /** Is anybody allowed to stand up again right now? The dead come when the round says so, your squad when it is over. */
+  /** Is anybody allowed to stand up again right now? The dead come when the round says so. */
   back(s) { return !s.z && this.rest > 0 && this.stage === 'steal'; }
   _spawn() {
     const g = this.g, M = this.map, kind = this._machine(), s = g.army.list.find((k) => k.z && !!k.mach === !!kind && k.dead && k.deadT > 8.6); if (!s) return false; const L = g._humans(), T = L.length ? pick(L).head : g.player.head; const ok = (x, z, y) => !M.wet?.(x, z) && Math.abs(M.height(x, z) - y) < 1 && !L.some((h) => Math.hypot(x - h.head.x, z - h.head.z) < 15), C = []; M.nodes.forEach((nd, i) => { const dd = flat(nd, T); if (!nd.up && dd > 17 && dd < 55 && (!M.seen || M.seen.has(i)) && ok(nd.x, nd.z, nd.y)) C.push({ x: nd.x, z: nd.z, y: nd.y, s: Math.abs(dd - 30) + rand(16) }); });

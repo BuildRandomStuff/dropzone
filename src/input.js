@@ -9,7 +9,7 @@ export class Input {
     this.renderer = renderer; this.hands = [hand(), hand()]; this.head = { pos: new THREE.Vector3(0, 1.6, 0), quat: new THREE.Quaternion() }; this.xr = false; this.keys = {}; this.pressed = {}; this.look = { x: 0, y: 0 }; this.mouse = [0, 0, 0]; this.locked = false; this.dom = dom;
     addEventListener('keydown', (e) => { if (!e.repeat) this.pressed[e.code] = true; this.keys[e.code] = true; if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); }); addEventListener('keyup', (e) => { this.keys[e.code] = false; }); addEventListener('blur', () => { this.keys = {}; this.mouse = [0, 0, 0]; });
     dom.addEventListener('mousedown', (e) => { if (this.locked) this.mouse[e.button] = 1; else if (!this.xr) dom.requestPointerLock?.()?.catch?.(() => {}); }); addEventListener('mouseup', (e) => { this.mouse[e.button] = 0; }); addEventListener('contextmenu', (e) => e.preventDefault());
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; }); addEventListener('mousemove', (e) => { if (this.locked) { this.look.x -= e.movementX * 0.0022; this.look.y = clamp(this.look.y - e.movementY * 0.0022, -1.5, 1.5); } });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; }); addEventListener('mousemove', (e) => { if (this.locked) { const k = 0.0022 * (this.sens ?? 1); this.look.x -= e.movementX * k; this.look.y = clamp(this.look.y - e.movementY * k, -1.5, 1.5); } });
   }
   _edges(h) { const n = { trigger: h.trigger > 0.55, grip: h.grip > 0.5, a: h.a, b: h.b, stick: h.stick }; for (const k in n) { h.down[k] = n[k] && !h.p[k]; h.up[k] = !n[k] && h.p[k]; h.p[k] = n[k]; } }
   poll(frame) {

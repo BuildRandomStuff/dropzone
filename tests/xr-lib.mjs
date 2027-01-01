@@ -4,7 +4,7 @@ export async function xr(port, { test = true, god = false, plane = false, map = 
   const g = await open({ xr: true, port, w, h, first }), { page } = g; await page.click('#vr', { timeout: 40000 }); await page.waitForFunction(() => game.input.xr, null, { timeout: 20000, polling: 100 });
   await page.evaluate(async ({ test, god, plane, map, first, dead }) => {
     const D = window.xrDevice, C = [D.controllers.left, D.controllers.right], T = window.T = {}; const frame = game.frame.bind(game); let q = []; const draw = game.renderer.render.bind(game.renderer);
-    game.frame = (dt, f) => { for (let k = 0; k < (T.fast || 1); k++) frame(1 / 72, f); const w = q; q = []; w.forEach((r) => r()); }; T.render = (on) => { game.renderer.render = on ? draw : () => {}; }; T.render(false);
+    game.frame = (dt, f) => { for (let k = 0; k < (T.fast || 1); k++) frame(1 / 72, f); const w = q; q = []; w.forEach((r) => r()); }; T.render = (on) => { game.renderer.render = on ? (s, c) => { game.scopes?.draw(draw); draw(s, c); } : () => {}; }; T.render(false);
     T.tick = async (n = 1) => { for (let i = 0; i < n; i++) await new Promise((r) => q.push(r)); };
     T.off = [null, null]; T.cal = async (i) => { await T.tick(4); const p = game.input.hands[i].pos; T.off[i] = { x: C[i].position.x - p.x, y: C[i].position.y - p.y, z: C[i].position.z - p.z }; };
     T.local = (v) => v.clone().sub(game.player.rig.position).applyAxisAngle({ x: 0, y: 1, z: 0 }, -game.player.yaw);
