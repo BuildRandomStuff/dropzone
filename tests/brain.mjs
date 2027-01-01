@@ -1,7 +1,7 @@
 // ChatGPT as the enemy commander, against a stand-in for OpenAI. No real key, no internet.
 import { open } from './lib.mjs';
 let bad = 0; const check = (n, ok, i = '') => { if (!ok) bad++; console.log(`${ok ? 'pass' : 'FAIL'}  ${n}  ${JSON.stringify(i)}`); };
-const g = await open({ port: 8236 }), { page } = g, asked = [], other = []; let mode = 'ok';
+const g = await open({ port: 8238 }), { page } = g, asked = [], other = []; let mode = 'ok';
 const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
 page.on('request', (r) => { const t = r.url() + JSON.stringify(r.headers()) + (r.postData() || ''); if (t.includes('sk-test-123') && !r.url().startsWith('https://api.openai.com/')) other.push(r.url()); });
 await page.route('https://api.openai.com/**', async (r) => {
