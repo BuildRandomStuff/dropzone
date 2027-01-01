@@ -4,10 +4,10 @@ import { weathered } from './look.js';
 import { earth, boards } from './trench.js';
 import * as THREE from 'three';
 import { TEX, Screen } from './textures.js';
-import { cbox, tube, merge, paint, boxUV, Batcher } from './geo.js';
+import { cbox, tube, merge, paint, boxUV, Batcher, plump } from './geo.js';
 import { Terrain, HX, HZ } from './terrain.js';
 import { World } from './physics.js';
-import { rng, V, lerp, noise } from './util.js';
+import { rng, V, lerp, noise, clamp } from './util.js';
 
 const std = (t, o = {}) => new THREE.MeshLambertMaterial({ map: t.map, normalMap: t.normal, vertexColors: true, normalScale: new THREE.Vector2(0.9, 0.9), ...o });
 const wireTex = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#6b635a'; g.lineWidth = 1.6; for (let i = -1; i < 9; i++) { g.beginPath(); g.ellipse(i * 32 + 16, 34, 25, 27, 0, 0, 7); g.stroke(); for (let a = 0; a < 7; a++) { const x = i * 32 + 16 + Math.cos(a) * 25, y = 34 + Math.sin(a) * 27; g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); } } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
@@ -43,6 +43,8 @@ export class TrenchMap {
     this.fire = [[], []]; this.nodes = []; this.links = []; this.guns = []; this.howitzers = []; this.doors = []; this.mounts = []; this.lamps = []; this.cover = []; this.bases = [{}, {}]; this.vehicleSpots = []; this.enemyBaseMeshes = []; this.fires = []; this.glows = [];
   }
   get height() { return this.terrain.height; }
+  /** The part of the map that gets worked-out light. */
+  lightArea() { let lo = 9, hi = -9; for (let z = -240; z <= 240; z += 6) for (let x = -136; x <= 136; x += 4) { const h = this.terrain.height(x, z); if (h < lo) lo = h; if (h > hi) hi = h; } const y0 = Math.floor(lo - 0.3); this.lightSpan = [lo, hi]; return { x0: -140, x1: 140, z0: -248, z1: 248, y0, ny: clamp(Math.ceil(Math.min(hi, 6) + 3.5 - y0), 8, 16) }; }
 
   *build() {
     const T = this.terrain, R = this.R; const trenches = this._layout(); const craters = [];
@@ -76,7 +78,7 @@ export class TrenchMap {
 
   *_dressTrench(t) {
     const T = this.terrain, R = this.R, B = this.batch, s = TEAM[t.team].s, segs = T.segs.filter((q) => q.team === t.team && t.pts.some((p, i) => i < t.pts.length - 1 && q.ax === p[0] && q.az === p[1] && q.bx === t.pts[i + 1][0] && q.bz === t.pts[i + 1][1]));
-    this._bag ||= boxUV(cbox(0.56, 0.21, 0.34, 0.075), 1.4); const front = t.kind === 'front', up = V(0, 1, 0); let n = 0;
+    this._bag ||= plump(boxUV(cbox(0.56, 0.21, 0.34, 0.075), 1.4)); const front = t.kind === 'front', up = V(0, 1, 0); let n = 0;
     for (const q of segs) {
       const cnt = Math.max(1, Math.round(q.len / 1.1)), pl = q.len / cnt, yaw = Math.atan2(-q.dz, q.dx), rot = new THREE.Quaternion().setFromAxisAngle(up, yaw);
       for (let i = 0; i < cnt; i++) {
@@ -86,7 +88,7 @@ export class TrenchMap {
       }
       if (front) { // fire step in the middle of each bay, plus a firing spot for a soldier
         const sd = (-q.dz * 1) * 0 + q.dx * 1 * s < 0 ? 1 : -1, nx = -q.dz * sd, nz = q.dx * sd, mx = (q.ax + q.bx) / 2, mz = (q.az + q.bz) / 2, fl = T.base(mx, mz) - 1.75, st = new Site(this, mx + nx * 0.86, mz + nz * 0.86, yaw, fl);
-        st.solid('wood', 3.4, 1.45, 0.6, 0, 0.725, 0, { tint: 0x8d8272, shade: (x, y) => lerp(0.5, 1, (y - fl) / 1.22) }); st.solid('wood', 3.4, 0.7, 0.4, 0, 0.35, 0.48 * -sd * (1), { tint: 0x857a6b, ghost: false, shade: () => 0.6 });
+        st.solid('wood', 3.4, 1.45, 0.6, 0, 0.725, 0, { tint: 0x8d8272, shade: (x, y) => lerp(0.8, 1, (y - fl) / 1.22) }); st.solid('wood', 3.4, 0.7, 0.4, 0, 0.35, 0.48 * -sd * (1), { tint: 0x857a6b, ghost: false });
         for (const k of [-1.1, 0.9]) { const p = st.pt(k, 1.22, 0); this.fire[t.team].push({ x: p.x, y: p.y, z: p.z, yaw: t.team === 0 ? 0 : Math.PI, busy: null }); }
         if (R() < 0.6) this._crates(mx - nx * 0.75, mz - nz * 0.75, fl + 0.08, yaw, 1);
       }
@@ -101,11 +103,11 @@ export class TrenchMap {
 
   /** Concrete box with a doorway in the -Z wall. Returns the site. opts.slit cuts a firing slot opposite the door. */
   _bunker(x, z, yaw, w, d, h, o = {}) {
-    const st = new Site(this, x, z, yaw), t = o.t || 0.45, c = 'concrete', dw = o.door || 1.5, dh = 2.1, dx = o.doorX || 0, X = w / 2, Z = d / 2, base = -0.4, H = h - base, ins = o.ins ?? 0.55, sh = (px, py, pz) => { const q = P2.set(px, py, pz).applyMatrix4(st.inv ||= st.m.clone().invert()); return Math.abs(q.x) < X + 0.02 && Math.abs(q.z) < Z + 0.02 && q.y < h + 0.02 ? ins : 1; }, W = (ww, hh, dd, xx, yy, zz) => st.solid(c, ww, hh, dd, xx, yy, zz, { shade: sh, uv: 0.4 });
+    const st = new Site(this, x, z, yaw), t = o.t || 0.45, c = 'concrete', dw = o.door || 1.5, dh = 2.1, dx = o.doorX || 0, X = w / 2, Z = d / 2, base = -0.4, H = h - base, ins = o.ins ? 0.9 : 1, sh = (px, py, pz) => { const q = P2.set(px, py, pz).applyMatrix4(st.inv ||= st.m.clone().invert()); return Math.abs(q.x) < X + 0.02 && Math.abs(q.z) < Z + 0.02 && q.y < h + 0.02 ? ins : 1; }, W = (ww, hh, dd, xx, yy, zz) => st.solid(c, ww, hh, dd, xx, yy, zz, { shade: sh, uv: 0.4 });
     W(w + 2 * t, 0.3, d + 2 * t, 0, -0.13, 0); W(t, H, d + 2 * t, -X - t / 2, base + H / 2, 0); W(t, H, d + 2 * t, X + t / 2, base + H / 2, 0);
     const l = X + dx - dw / 2, r = X - dx - dw / 2; W(l, H, t, -X + l / 2, base + H / 2, -Z - t / 2); W(r, H, t, X - r / 2, base + H / 2, -Z - t / 2); W(dw, h - dh, t, dx, (h + dh) / 2, -Z - t / 2);
     if (o.slit) { const a = o.slit[0], b = o.slit[1], sw = w * 0.36; W(w, a - base, t, 0, (a + base) / 2, Z + t / 2); W(w, h - b, t, 0, (h + b) / 2, Z + t / 2); for (const s of [-1, 1]) W((w - sw * 2) / 2, b - a, t, s * (sw + (w - sw * 2) / 4), (a + b) / 2, Z + t / 2); } else W(w, H, t, 0, base + H / 2, Z + t / 2);
-    st.solid(c, w + 2 * t + 0.5, 0.5, d + 2 * t + 0.5, 0, h + 0.25, 0, { uv: 0.4, c: 0.12, shade: (px, py) => (py < st.y + h + 0.05 ? 0.4 : 1) });
+    st.solid(c, w + 2 * t + 0.5, 0.5, d + 2 * t + 0.5, 0, h + 0.25, 0, { uv: 0.4, c: 0.12, shade: (px, py) => (py < st.y + h + 0.05 ? 0.85 : 1) });
     for (let i = 0; i < w * 1.6; i++) { Q.setFromEuler(E.set((this.R() - 0.5) * 0.2, yaw + (this.R() - 0.5) * 0.4, 0)); const p = st.pt(-X + (i + 0.5) / 1.6, h + 0.6, -Z - t / 2); if (this._bag) { M.compose(p, Q, S1); this.batch.add(this._bag, M, 'bag', 0xe0d4bc); } }
     st.geo(lampGeo(), 'lamp', 0, h - 0.12, 0); this.lamps.push(st.pt(0, h - 0.35, 0)); this.cover.push({ x, z, r: Math.min(X, Z) + 0.2 }); this.terrain.protect(x, z, Math.max(X, Z) + 2.5);
     if (o.closes !== false) this.doors.push(new BlastDoor(this, st, dx, -Z - t / 2, dw, dh, t)); return st;

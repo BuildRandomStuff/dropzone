@@ -22,52 +22,59 @@ function surface(fn, size, strength) {
     im.data[i * 4] = clamp01(o[0]) * 255; im.data[i * 4 + 1] = clamp01(o[1]) * 255; im.data[i * 4 + 2] = clamp01(o[2]) * 255; im.data[i * 4 + 3] = 255;
     H[i] = o[3];
   }
-  g.putImageData(im, 0, 0);
-  const n = canvas(size), gn = n.getContext('2d'), nm = gn.createImageData(size, size);
-  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) {
-    const l = H[y * size + ((x + size - 1) % size)], r = H[y * size + ((x + 1) % size)];
-    const u = H[((y + size - 1) % size) * size + x], d = H[((y + 1) % size) * size + x];
-    let nx = (l - r) * strength, ny = (d - u) * strength, nz = 1; const k = 1 / Math.hypot(nx, ny, nz);
-    nm.data[i * 4] = (nx * k * 0.5 + 0.5) * 255; nm.data[i * 4 + 1] = (ny * k * 0.5 + 0.5) * 255; nm.data[i * 4 + 2] = (nz * k * 0.5 + 0.5) * 255; nm.data[i * 4 + 3] = 255;
-  }
-  gn.putImageData(nm, 0, 0);
-  return { map: finish(c), normal: finish(n, { srgb: false }) };
+  g.putImageData(im, 0, 0); return { map: finish(c), normal: bumps(H, size, strength) };
 }
+function bumps(H, size, strength) {
+  const n = canvas(size), gn = n.getContext('2d'), nm = gn.createImageData(size, size), M = size - 1;
+  for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) {
+    const nx = (H[y * size + ((x + M) & M)] - H[y * size + ((x + 1) & M)]) * strength, ny = (H[((y + 1) & M) * size + x] - H[((y + M) & M) * size + x]) * strength, k = 127.5 / Math.hypot(nx, ny, 1);
+    nm.data[i * 4] = nx * k + 127.5; nm.data[i * 4 + 1] = ny * k + 127.5; nm.data[i * 4 + 2] = k + 127.5; nm.data[i * 4 + 3] = 255;
+  }
+  gn.putImageData(nm, 0, 0); return finish(n, { srgb: false });
+}
+/** Painted with brush strokes instead of per pixel: quick, sharp, and bumps follow the brightness. */
+function painted(size, strength, draw) { const c = canvas(size), g = c.getContext('2d', { willReadFrequently: true }), R = rng(7); draw(g, size, (a, b) => a + R() * (b - a)); const d = g.getImageData(0, 0, size, size).data, H = new Float32Array(size * size); for (let i = 0; i < H.length; i++) H[i] = (d[i * 4] * 0.35 + d[i * 4 + 1] * 0.5 + d[i * 4 + 2] * 0.15) / 255; return { map: finish(c), normal: bumps(H, size, strength) }; }
 
-const mud = () => surface((u, v, x, y, o) => {
-  const a = fbm(u * 6, v * 6, 5, 3, 6), b = fbm(u * 24, v * 24, 3, 9, 24), p = noise(u * 52, v * 52, 5, 52) * 0.8 + b * 0.2;
-  const stone = smooth(0.66, 0.95, p), ridge = 1 - Math.abs(fbm(u * 8, v * 8, 3, 21, 8) - 0.5) * 6;
-  const h = a * 0.6 + b * 0.3 + stone * 0.16 + Math.max(0, ridge) * 0.08, k = 0.5 + h * 0.62;
-  o[0] = (0.31 + stone * 0.12) * k; o[1] = (0.262 + stone * 0.13) * k; o[2] = (0.2 + stone * 0.14) * k; o[3] = h;
-}, S, 5);
+/** Churned earth: clods of every size, sunk pebbles, drag marks. Every stroke wraps, so it tiles. */
+const mud = () => painted(1024, 3.2, (g, S, r) => {
+  g.fillStyle = '#85735b'; g.fillRect(0, 0, S, S); const wrap = (x, y, R, f) => { for (const a of x < R ? [0, S] : x > S - R ? [0, -S] : [0]) for (const b of y < R ? [0, S] : y > S - R ? [0, -S] : [0]) { g.save(); g.translate(x + a, y + b); f(); g.restore(); } };
+  for (let i = 0; i < 90; i++) { const R = r(60, 190), q = g.createRadialGradient(0, 0, 0, 0, 0, R), c = r(0, 1) < 0.5 ? '74,62,48' : '158,138,110'; q.addColorStop(0, `rgba(${c},${r(0.12, 0.3)})`); q.addColorStop(1, `rgba(${c},0)`); wrap(r(0, S), r(0, S), R, () => { g.fillStyle = q; g.fillRect(-R, -R, R * 2, R * 2); }); }
+  for (const [n, lo, hi, al] of [[260, 16, 46, 0.34], [1500, 5, 16, 0.36], [5200, 1.6, 5, 0.4]]) for (let i = 0; i < n; i++) { const R = r(lo, hi), an = r(0, 3.14), sq = r(0.5, 0.95), k = r(-1, 1), pts = [...Array(8)].map(() => r(0.72, 1.12)), path = (o) => { g.beginPath(); for (let j = 0; j <= 8; j++) { const a = j % 8 / 8 * 6.28318, a2 = (j + 0.5) / 8 * 6.28318, p = R * pts[j % 8]; j ? g.quadraticCurveTo(Math.cos(a - 0.39) * p * 1.08 + o, Math.sin(a - 0.39) * p * sq * 1.08 + o, Math.cos(a) * p + o, Math.sin(a) * p * sq + o) : g.moveTo(Math.cos(a) * p + o, Math.sin(a) * p * sq + o); void a2; } g.fill(); }; wrap(r(0, S), r(0, S), R * 1.4, () => { g.rotate(0); g.scale(1, 1); g.fillStyle = `rgba(44,35,26,${al})`; path(R * 0.16); g.fillStyle = `rgba(${138 + k * 26},${120 + k * 24},${96 + k * 20},${al + 0.16})`; path(0); g.fillStyle = `rgba(196,178,148,${al * 0.42})`; g.scale(0.62, 0.62); path(-R * 0.3); void an; }); }
+  for (let i = 0; i < 70; i++) { const R = r(3, 9), k = r(120, 168); wrap(r(0, S), r(0, S), R * 2, () => { g.fillStyle = 'rgba(36,28,22,.6)'; g.beginPath(); g.ellipse(1.5, 2, R * 1.1, R * 0.85, 0, 0, 7); g.fill(); g.fillStyle = `rgb(${k},${k - 6},${k - 18})`; g.beginPath(); g.ellipse(0, 0, R, R * 0.74, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(230,222,206,.35)'; g.beginPath(); g.ellipse(-R * 0.25, -R * 0.25, R * 0.5, R * 0.3, 0, 0, 7); g.fill(); }); }
+});
 
 const grass = () => surface((u, v, x, y, o) => {
   const a = fbm(u * 8, v * 8, 4, 33, 8), st = noise(u * 128, v * 26, 71, 0) * 0.5 + noise(u * 90 + v * 40, v * 90, 72, 0) * 0.5;
   const e = Math.min(1, Math.min(u, v, 1 - u, 1 - v) * 20), s = st * e + 0.5 * (1 - e), k = 0.45 + s * 0.6 + a * 0.2;
   const dry = smooth(0.4, 0.7, a);
-  o[0] = (0.24 + dry * 0.13) * k; o[1] = (0.255 + dry * 0.05) * k; o[2] = (0.13 + dry * 0.03) * k; o[3] = s * 0.6 + a * 0.4;
+  o[0] = (0.33 + dry * 0.17) * k; o[1] = (0.37 + dry * 0.07) * k; o[2] = (0.19 + dry * 0.05) * k; o[3] = s * 0.6 + a * 0.4;
 }, S, 3);
 
-const wood = () => surface((u, v, x, y, o) => {
-  const n = 4, bi = Math.floor(v * n), bv = v * n - bi, gap = smooth(0, 0.045, bv) * smooth(1, 0.955, bv);
-  const warp = fbm(u * 3, v * 12, 3, 40 + bi, 0) * 0.5, grain = noise(u * 5 + warp, v * 90 + warp * 30, 51 + bi, 0), fine = noise(u * 20, v * 220, 52, 0);
-  const e = Math.min(1, Math.min(u, 1 - u) * 12), tone = 0.75 + noise(bi * 3.7, 1.5, 9) * 0.45;
-  const nail = Math.hypot((u - 0.06) * 8, (bv - 0.5) * 2) < 0.09 || Math.hypot((u - 0.94) * 8, (bv - 0.5) * 2) < 0.09 ? 1 : 0;
-  const k = (0.55 + (grain * 0.5 + fine * 0.25) * e + 0.3 * (1 - e)) * tone * (0.25 + 0.75 * gap) * (1 - nail * 0.6);
-  o[0] = 0.64 * k; o[1] = 0.545 * k; o[2] = 0.43 * k; o[3] = gap * 0.8 + grain * 0.2 * e - nail * 0.1;
-}, S, 3.5);
+/** Four weathered planks, each with its own grain, knots, splits and nails. */
+const wood = () => painted(1024, 2.6, (g, S, r) => {
+  const P = S / 4; for (let p = 0; p < 4; p++) {
+    const y0 = p * P, tone = r(0.86, 1.08), warm = r(0, 1); g.save(); g.beginPath(); g.rect(0, y0, S, P); g.clip(); g.fillStyle = `rgb(${(178 + warm * 14) * tone},${(160 + warm * 4) * tone},${(138 - warm * 10) * tone})`; g.fillRect(0, y0, S, P);
+    const knots = [...Array(1 + (r(0, 2) | 0))].map(() => ({ x: r(120, S - 120), y: y0 + r(50, P - 50), s: r(9, 20) })), off = (x, y) => { let d = 0; for (const k of knots) { const q = (y - k.y) / (k.s * 2.4), e = Math.exp(-(((x - k.x) / (k.s * 3.4)) ** 2)); d += Math.sign(q || 1) * k.s * 1.25 * e * Math.exp(-q * q * 0.5); } return d; };
+    for (let i = 0; i < 300; i++) { const y = y0 + r(-6, P + 6), ph = r(0, 6.28), am = r(0.5, 3.2), full = r(0, 1) < 0.6, x0 = full ? 0 : r(0, S), x1 = full ? S : Math.min(S, x0 + r(60, 420)), dark = r(0, 1) < 0.66; g.strokeStyle = dark ? `rgba(${70 + r(0, 30)},${52 + r(0, 22)},36,${r(0.05, 0.3)})` : `rgba(236,222,196,${r(0.04, 0.2)})`; g.lineWidth = r(0.6, 2.4); g.beginPath(); for (let x = x0; x <= x1; x += 16) { const yy = y + Math.sin(x / S * 6.28318 + ph) * am; x === x0 ? g.moveTo(x, yy + off(x, yy)) : g.lineTo(x, yy + off(x, yy)); } g.stroke(); }
+    for (const k of knots) { for (let j = 5; j > 0; j--) { g.strokeStyle = `rgba(66,44,28,${0.2 + (5 - j) * 0.09})`; g.lineWidth = 1.8; g.beginPath(); g.ellipse(k.x, k.y, k.s * j * 0.3, k.s * j * 0.21, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(58,38,25,.72)'; g.beginPath(); g.ellipse(k.x, k.y, k.s * 0.45, k.s * 0.3, 0, 0, 7); g.fill(); }
+    for (let i = 0; i < 4; i++) { let x = r(0, S - 260), y = y0 + r(20, P - 20); g.strokeStyle = 'rgba(38,26,18,.6)'; g.lineWidth = r(1, 2.4); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 9; j++) { x += r(12, 30); y += r(-1.6, 1.6); g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 7; i++) { const x = r(0, S), y = y0 + r(0, P), s = r(40, 150), q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, `rgba(${r(0, 1) < 0.5 ? '62,58,44' : '96,92,84'},${r(0.1, 0.26)})`); q.addColorStop(1, 'rgba(60,55,45,0)'); g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2); }
+    for (const x of [44, S - 44]) for (const y of [y0 + 48, y0 + P - 48]) { const q = g.createLinearGradient(0, y, 0, y + 46); q.addColorStop(0, 'rgba(112,58,28,.5)'); q.addColorStop(1, 'rgba(112,58,28,0)'); g.fillStyle = q; g.fillRect(x - 4, y, 8, 46); g.fillStyle = '#4a4038'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.fillStyle = '#a79c8c'; g.beginPath(); g.arc(x - 1.5, y - 1.5, 2.6, 0, 7); g.fill(); }
+    const e = g.createLinearGradient(0, y0, 0, y0 + P); e.addColorStop(0, 'rgba(22,15,10,1)'); e.addColorStop(0.014, 'rgba(28,20,14,.8)'); e.addColorStop(0.03, 'rgba(250,236,210,.28)'); e.addColorStop(0.085, 'rgba(0,0,0,0)'); e.addColorStop(0.93, 'rgba(0,0,0,0)'); e.addColorStop(0.99, 'rgba(30,22,15,.5)'); e.addColorStop(1, 'rgba(22,15,10,1)'); g.fillStyle = e; g.fillRect(0, y0, S, P); g.fillStyle = 'rgba(24,17,12,.9)'; g.fillRect(0, y0, 4, P); g.restore();
+  }
+});
 
 const burlap = () => surface((u, v, x, y, o) => {
   const w = Math.abs(Math.sin(u * Math.PI * 64)) * 0.5 + Math.abs(Math.sin(v * Math.PI * 64)) * 0.5, a = fbm(u * 5, v * 5, 4, 61, 5), stain = smooth(0.45, 0.75, a);
   const k = 0.55 + w * 0.35 + a * 0.2 - stain * 0.22;
-  o[0] = 0.52 * k; o[1] = 0.45 * k; o[2] = 0.33 * k; o[3] = w * 0.35 + a;
+  o[0] = 0.72 * k; o[1] = 0.64 * k; o[2] = 0.49 * k; o[3] = w * 0.35 + a;
 }, 256, 2.2);
 
 const concrete = () => surface((u, v, x, y, o) => {
   const a = fbm(u * 5, v * 5, 5, 81, 5), b = noise(u * 80, v * 80, 82, 80), pit = smooth(0.8, 0.96, noise(u * 90, v * 90, 83, 90));
   const board = Math.min(1, Math.abs(((v * 4) % 1) - 0.5) * 2 < 0.96 ? 1 : 0.6), streak = smooth(0.5, 0.85, fbm(u * 14, v * 1, 3, 84, 0)) * Math.min(1, Math.min(u, 1 - u) * 10);
   const k = (0.72 + a * 0.35 + b * 0.08 - pit * 0.16) * board * (1 - streak * 0.28);
-  o[0] = 0.47 * k; o[1] = 0.46 * k; o[2] = 0.43 * k; o[3] = a * 0.4 - pit * 0.25 + board * 0.3 + b * 0.06;
+  o[0] = 0.66 * k; o[1] = 0.645 * k; o[2] = 0.61 * k; o[3] = a * 0.4 - pit * 0.25 + board * 0.3 + b * 0.06;
 }, S, 3);
 
 const metal = () => surface((u, v, x, y, o) => {

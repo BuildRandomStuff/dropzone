@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { cbox, boxUV } from './geo.js';
+import { cbox, boxUV, plump } from './geo.js';
 import { V, clamp, clamp01, lerp, noise, smooth } from './util.js';
 
 // Trench walls follow the exact outline of every trench joined together, so bends and junctions cannot leave gaps.
@@ -39,10 +39,10 @@ export function* earth(map) {
 
 /** Boards, posts, sandbags and the collision walls, laid along the same outline. */
 export function* boards(map) {
-  const T = map.terrain, R = map.R, B = map.batch, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(), S1 = V(1, 1, 1), up = V(0, 1, 0), n = V(), bag = boxUV(cbox(0.56, 0.21, 0.34, 0.075), 1.4), loops = yield* outlines(T, 0, 1.05); let c = 0;
+  const T = map.terrain, R = map.R, B = map.batch, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = V(), S1 = V(1, 1, 1), up = V(0, 1, 0), n = V(), bag = plump(boxUV(cbox(0.56, 0.21, 0.34, 0.075), 1.4)), loops = yield* outlines(T, 0, 1.05); let c = 0;
   for (const L of loops) for (let i = 0; i < L.length; i++) {
     const p = L[i], q = L[(i + 1) % L.length], x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2, pl = Math.hypot(q[0] - p[0], q[1] - p[1]); if (pl < 0.05) continue; grad(T, x, z, n); let dx = (q[0] - p[0]) / pl, dz = (q[1] - p[1]) / pl; const nl = Math.sign(n.x * -dz + n.z * dx) || 1, nx = -dz * nl, nz = dx * nl, f = field(T, x, z), dep = f.depth, seg = f.seg; if (!seg || dep < 0.25) continue; const kind = seg.kind, s = seg.team ? -1 : 1, front = kind === 'front', foe = nz * s < -0.4, rot = new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(-dz, dx)), lip = T.base(x + nx * 0.35, z + nz * 0.35), floor = T.base(x, z) - dep, top = lip + 0.08, h = top - floor + 0.25;
-    const metal = R() < 0.14, tint = metal ? 0x6e5a4a : [0xb9ac9a, 0x9c907f, 0xc7b8a2, 0x8f8372][(R() * 4) | 0], ao = (_, y) => lerp(0.5, 1, clamp01((y - floor) / dep)), rowsN = metal ? 1 : 4, ph = h / rowsN;
+    const metal = R() < 0.14, tint = metal ? 0x6e5a4a : [0xb9ac9a, 0x9c907f, 0xc7b8a2, 0x8f8372][(R() * 4) | 0], ao = (_, y) => lerp(0.9, 1.25, clamp01((y - floor) / dep)), rowsN = metal ? 1 : 4, ph = h / rowsN;
     if (metal) { const g = new THREE.PlaneGeometry(pl * 1.08, h + 0.05, 18, 1), v = g.attributes.position; for (let k = 0; k < v.count; k++) v.setZ(k, Math.cos(v.getX(k) / pl * Math.PI * 12) * 0.022); g.computeVertexNormals(); boxUV(g, 0.6); M.compose(P.set(x + nx * 0.01, floor - 0.2 + h / 2, z + nz * 0.01), Q.copy(rot).multiply(new THREE.Quaternion().setFromAxisAngle(up, nl > 0 ? Math.PI : 0)), S1); B.add(g, M, 'metal', [0x5e3018, 0x4c4038, 0x6e3c20][(R() * 3) | 0], ao); } else for (let r = 0; r < rowsN; r++) { const g = boxUV(new THREE.BoxGeometry(pl * 1.07 + (metal ? 0 : (r & 1) * 0.03), ph * (metal ? 1 : 0.95), metal ? 0.05 : 0.045 + R() * 0.02), 0.55), u = g.attributes.uv, o1 = (c * 0.37 + r * 0.21) % 1, o2 = ((c + r) % 4) * 0.25; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) + o1, u.getY(k) + o2); Q.copy(rot); if (!metal) Q.multiply(new THREE.Quaternion().setFromEuler(E.set(0, 0, (R() - 0.5) * 0.02))); M.compose(P.set(x + nx * 0.03, floor - 0.2 + ph * (r + 0.5), z + nz * 0.03), Q, S1); B.add(g, M, metal ? 'metal' : 'wood', metal ? tint : [tint, 0xa79a88, 0xb5a691][(R() * 3) | 0], ao); }
     if (i % 2 === 0) { M.compose(P.set(p[0] - nx * 0.05, floor + h / 2 - 0.1, p[1] - nz * 0.05), rot, S1); B.add(boxUV(new THREE.BoxGeometry(0.11, h + 0.12, 0.1), 1), M, 'wood', 0x7d7060, ao); }
     let rows = front ? (foe ? 2 : 1) : kind === 'support' ? 1 : 0; if (front && foe && i % 6 === 3) rows = 1; if (dep < 1.2) rows = 0;

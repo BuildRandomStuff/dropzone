@@ -51,6 +51,9 @@ export function cbox(w, h, d, c = Math.min(w, h, d) * 0.14) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); return g;
 }
 
+/** Makes a boxy shape look stuffed and round by bending only its shading. */
+export function plump(g, k = 0.72) { g.computeBoundingBox(); const s = g.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(0.5), p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), a = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.set(p.getX(i) / s.x / s.x, p.getY(i) / s.y / s.y, p.getZ(i) / s.z / s.z).normalize(); a.fromBufferAttribute(n, i).lerp(v, k).normalize(); n.setXYZ(i, a.x, a.y, a.z); } return g; }
+
 /** Cylinder along Z (front radius, back radius). */
 export function tube(rf, rb, len, seg = 12, open = false) { return new THREE.CylinderGeometry(rb, rf, len, seg, 1, open).rotateX(Math.PI / 2); }
 
