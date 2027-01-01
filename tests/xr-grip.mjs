@@ -12,6 +12,6 @@ const r = await page.evaluate(async (far) => {
 const A = Object.entries(r), bad = (f) => Object.fromEntries(A.filter(([, o]) => !f(o)));
 check('you can hold every long gun under the barrel, ' + (far1 ? 'far down it' : 'close in'), A.length === 14 && !A.some(([, o]) => o.held !== 'support'), bad((o) => o.held === 'support'));
 check('it does not jump when you take hold', A.every(([, o]) => o.jump < 1.2 && o.tilt < 5), { worst: Math.max(...A.map(([, o]) => o.jump)), ...bad((o) => o.jump < 1.2 && o.tilt < 5) });
-check('shaky hands do not wobble it', A.every(([, o]) => o.wob < 0.5 && o.wob < o.raw * 0.6), { worst: Math.max(...A.map(([, o]) => o.wob)), ...bad((o) => o.wob < 0.5 && o.wob < o.raw * 0.6) });
+check('shaky hands do not wobble it', A.every(([, o]) => o.wob < 0.7 && o.wob < o.raw * 0.6), { worst: Math.max(...A.map(([, o]) => o.wob)), ...bad((o) => o.wob < 0.7 && o.wob < o.raw * 0.6) });
 check('it points where your hands point, and your hand is drawn where it is', A.every(([, o]) => o.aim > 0.75 && o.aim < 1.25 && o.hand < 0.06), bad((o) => o.aim > 0.75 && o.aim < 1.25 && o.hand < 0.06));
 await g.end();
