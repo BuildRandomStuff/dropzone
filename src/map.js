@@ -18,7 +18,7 @@ export function worldMaterials() {
     wood: weathered(std(TEX.wood)), bag: weathered(std(TEX.burlap)), concrete: std(TEX.concrete), cloth: std(TEX.fabric, { side: THREE.DoubleSide }),
     mud: weathered(std(TEX.mud)), metal: new THREE.MeshStandardMaterial({ map: TEX.metal.map, normalMap: TEX.metal.normal, vertexColors: true, metalness: 0.5, roughness: 0.55 }),
     wire: pbr({ map: wireTex(), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true }),
-    reed: weathered(pbr({ map: reedTex(), alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true })),
+    reed: weathered(new THREE.MeshLambertMaterial({ map: reedTex(), alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true })),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.1, 1.1) }),
   };
 }

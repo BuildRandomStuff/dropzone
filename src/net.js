@@ -2,10 +2,11 @@ import { SHOP } from './save.js';
 import { Mate } from './avatar.js';
 import { GUN_IDS } from './guns.js';
 import { V } from './util.js';
+import { cleanEv } from './weather.js';
 
 // Friends connect straight to each other. The player who makes the code runs the battle for everyone.
 // PeerJS's free public server is used only to introduce the two headsets to each other.
-const PRE = 'dropzone-v2-', VER = 6, MAX = 6;
+const PRE = 'dropzone-v2-', VER = 7, MAX = 6;
 export const TEAMS = [{ name: 'GREEN TEAM', col: '#9fe0a6' }, { name: 'RED TEAM', col: '#ff8a6a' }];
 export const cleanCode = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 const NAMES = ['Viper', 'Moose', 'Ghost', 'Rocket', 'Badger', 'Falcon', 'Tank', 'Comet', 'Bishop', 'Wolf', 'Ember', 'Rhino'];
@@ -64,7 +65,7 @@ export class Net {
     this._tx(L, { t: 'hi', f: 0, pid, code: this.code, all, test: g.test, busy: g.phase !== 'plane', ramp: g.phase === 'plane' && g.plane.rampTo ? g.plane.jumpT : 0, mc: g.matchCode, wx: g.wx }); const inn = { pid, name: String(m.name || 'Friend').slice(0, 12), look: m.look, peer: L.peer }; this._in(inn); this.tell('in', inn, false, pid); const n = [0, 0]; n[g.side]++; for (const k of this.mates.values()) if (k.pid !== pid) n[k.side]++; this.mates.get(pid).side = n[1] < n[0] ? 1 : 0; this.sendTeams();
   }
   on_no(m) { this._fail({}); this._say(String(m.why).slice(0, 40)); }
-  on_hi(m) { clearTimeout(this.jt); const g = this.g; if (g.phase !== 'plane') g.toPlane(); this.busyT = false; this.role = 'guest'; this.me = m.pid; this.code = m.code; for (const p of m.all) this._in(p); g.test = !!m.test; g.matchCode = m.mc; if (m.wx) g.wx = m.wx; this.warOn = m.busy; g.plane.reset(); const s = m.pid; g.player.place(s % 2 ? -0.55 : 0.55, 0.75, -4.4 + s * 0.8, Math.PI); g.audio.play('good', { gain: 0.6, ui: true }); this._say(''); g.lobbyChanged(); g.say('YOU ARE IN', 3, true, m.busy ? 'Your squad is already fighting. Open the ramp to drop in.' : 'Same plane, same war'); if (m.ramp > 0) g.plane.goRamp(m.ramp); }
+  on_hi(m) { clearTimeout(this.jt); const g = this.g; if (g.phase !== 'plane') g.toPlane(); this.busyT = false; this.role = 'guest'; this.me = m.pid; this.code = m.code; for (const p of m.all) this._in(p); g.test = !!m.test; g.matchCode = m.mc; if (m.wx) g.wx = { ...m.wx, ev: cleanEv(m.wx.ev) }; this.warOn = m.busy; g.plane.reset(); const s = m.pid; g.player.place(s % 2 ? -0.55 : 0.55, 0.75, -4.4 + s * 0.8, Math.PI); g.audio.play('good', { gain: 0.6, ui: true }); this._say(''); g.lobbyChanged(); g.say('YOU ARE IN', 3, true, m.busy ? 'Your squad is already fighting. Open the ramp to drop in.' : 'Same plane, same war'); if (m.ramp > 0) g.plane.goRamp(m.ramp); }
   on_in(m) { this._in(m); } on_out(m) { const k = this.mates.get(m.pid); if (k) this.g.say(k.name + ' left', 3); this._out(m.pid); }
   on_look(m) { const k = this.mates.get(m.f); if (k) { k.name = String(m.name || k.name).slice(0, 12); k.dress(m.look); this.g.lobbyChanged(); } }
 
@@ -81,7 +82,8 @@ export class Net {
 
   // ---- Jumping together ----
   on_test(m) { this.g.test = !!m.v; this.g.lobbyChanged(); }
-  on_wx(m) { if (m.w && this.guest) this.g.setWeather({ id: String(m.w.id), fall: +m.w.fall || 0, fog: +m.w.fog || 0, bolt: +m.w.bolt || 0, wind: +m.w.wind || 0 }, false); }
+  on_wx(m) { if (m.w && this.guest) this.g.setWeather({ id: String(m.w.id), fall: +m.w.fall || 0, fog: +m.w.fog || 0, bolt: +m.w.bolt || 0, wind: +m.w.wind || 0, ev: cleanEv(m.w.ev) }, false); }
+  on_wev(m) { if (this.guest && this.live) this.g.weather.net(m); }
   on_rampq(m) { const g = this.g; if (!this.host) return; if (g.phase === 'plane') g.plane.toggleRamp(); else if (g.phase === 'war') this.to(m.f, 'ramp', { mc: g.matchCode, test: g.test, mp: g.plane.map, solo: 1 }); }
   on_mark(m) { if (this.mates.get(m.f)?.team === this.g.team) this.g.markT = this.g.time + 1.6; }
   on_strike(m) { if (this.host && this.live) this.g.callFire(V(+m.x || 0, 0, +m.z || 0), this.mates.get(m.f)?.team); }
@@ -110,8 +112,8 @@ export class Net {
   fire(o) { if (this.ft === this.g.time) return; this.ft = this.g.time; this.tell('fire', { w: o.weapon, p: v2(o.from), d: v3(o.dir) }, true); }
   proj(p) { if (this.on) this.tell('proj', { y: p.type, m: p.team, p: v2(p.pos), v: v2(p.vel), u: p.fuse, w: p.gun }); }
   on_proj(m) { if (!this.live) return; const p = { type: m.y, team: m.m, by: 'mate', pid: m.f, pos: vec(m.p), vel: vec(m.v), t: 0, fuse: m.u, ghost: true }; this.g.projectiles.push(p); if (m.y !== 'grenade') this.g.fx.muzzle(p.pos, p.vel.clone().normalize(), m.y === 'tankshell' ? 4.5 : 1.4, 1); if (m.y === 'tankshell') this.g.audio.play('cannon', { pos: p.pos, gain: 1.1, ref: 16, travel: true }); if (m.y === 'rocket') this.g.audio.play('rocket', { pos: p.pos, gain: 0.8 }); }
-  boom(o) { this.tell('boom', { p: v2(o.pos), i: o.inner, o: o.outer, d: o.dmg, m: o.team, s: o.size, c: o.crater, w: o.weapon, k: o.direct?.nid ?? -1, a: o.anti }); }
-  on_boom(m) { if (!this.live) return; this.g.explode({ pos: vec(m.p), inner: m.i, outer: m.o, dmg: m.d, team: m.m, size: m.s, crater: m.c, weapon: m.w, anti: m.a, direct: this.g.stations[m.k], by: 'mate', pid: m.f, net: true }); }
+  boom(o) { this.tell('boom', { p: v2(o.pos), i: o.inner, o: o.outer, d: o.dmg, m: o.team, s: o.size, c: o.crater, w: o.weapon, k: o.direct?.nid ?? -1, a: o.anti, e: o.by === 'storm' ? 1 : 0 }); }
+  on_boom(m) { if (!this.live) return; this.g.explode({ pos: vec(m.p), inner: m.i, outer: m.o, dmg: m.d, team: m.m, size: m.s, crater: m.c, weapon: m.w, anti: m.a, direct: this.g.stations[m.k], by: m.e ? 'storm' : 'mate', pid: m.f, net: true }); }
 
   // ---- Soldiers and shells: the host decides, everyone sees ----
   on_a(m) { if (this.guest && this.live) this.g.army.apply(m.l); }
