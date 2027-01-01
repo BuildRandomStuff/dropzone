@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { TEX } from './textures.js';
 import { DECL, SHARED, setAir, setFogCol } from './look.js';
+import { Bolts, Clouds } from './volume.js';
 import { clamp01, lerp, rand } from './util.js';
 
 /** Every sky. fall, fog, bolt and wind are where the sliders start. */
 export const MOODS = {
   storm: { name: 'DAY STORM', top: 0x2a3440, mid: 0x5d6872, low: 0xa09c94, sun: 0xffe2c4, sunDir: [-0.58, 0.46, -0.42], sunI: 5.2, hemiSky: 0xb4c2d0, hemiGround: 0x8a7a68, hemiI: 7.4, fog: 0x7d7b76, fogD: 0.0034, cover: 0.84, exposure: 1.12, haze: 0.4, mist: 0.02, fall: 0.75, fogS: 0.4, bolt: 0.55, wind: 0.5 },
   stormN: { name: 'NIGHT STORM', top: 0x05080f, mid: 0x121a26, low: 0x222a35, sun: 0x93b2ea, sunDir: [-0.5, 0.55, -0.5], sunI: 1.9, hemiSky: 0x56709a, hemiGround: 0x353843, hemiI: 4.9, fog: 0x161e2a, fogD: 0.0036, cover: 0.88, exposure: 1.25, haze: 0.25, mist: 0.02, night: 1, fall: 0.8, fogS: 0.4, bolt: 0.75, wind: 0.55 },
-  golden: { name: 'GOLDEN HOUR', top: 0x2c4a78, mid: 0xb08a72, low: 0xffb368, sun: 0xffa04e, sunDir: [-0.72, 0.2, -0.5], sunI: 13, hemiSky: 0x93a8cc, hemiGround: 0xa07a58, hemiI: 5, fog: 0xc08a5a, fogD: 0.0024, cover: 0.42, exposure: 1.0, haze: 0.9, mist: 0.016, fall: 0, fogS: 0.3, bolt: 0, wind: 0.25 },
-  blue: { name: 'CLEAR SKY', top: 0x1f56a8, mid: 0x6ea6dc, low: 0xbcd3e4, sun: 0xfff0d8, sunDir: [-0.45, 0.72, -0.38], sunI: 11.5, hemiSky: 0xcbd9e6, hemiGround: 0x9a8468, hemiI: 4.6, fog: 0x9fb6c8, fogD: 0.0017, cover: 0.36, exposure: 0.95, haze: 0.2, mist: 0, fall: 0, fogS: 0.2, bolt: 0, wind: 0.3 },
+  golden: { name: 'GOLDEN HOUR', top: 0x2c4a78, mid: 0xb08a72, low: 0xffb368, sun: 0xffa04e, sunDir: [-0.72, 0.2, -0.5], sunI: 13, hemiSky: 0x93a8cc, hemiGround: 0xa07a58, hemiI: 5, fog: 0xc08a5a, fogD: 0.0024, cover: 0.56, exposure: 1.0, haze: 0.9, mist: 0.016, fall: 0, fogS: 0.3, bolt: 0, wind: 0.25 },
+  blue: { name: 'CLEAR SKY', top: 0x1f56a8, mid: 0x6ea6dc, low: 0xbcd3e4, sun: 0xfff0d8, sunDir: [-0.45, 0.72, -0.38], sunI: 11.5, hemiSky: 0xcbd9e6, hemiGround: 0x9a8468, hemiI: 4.6, fog: 0x9fb6c8, fogD: 0.0017, cover: 0.5, exposure: 0.95, haze: 0.2, mist: 0, fall: 0, fogS: 0.2, bolt: 0, wind: 0.3 },
   mist: { name: 'MORNING MIST', top: 0x66788a, mid: 0xa3aaac, low: 0xd8c9b0, sun: 0xffdca8, sunDir: [-0.66, 0.26, -0.5], sunI: 4.04, hemiSky: 0xb9c6d2, hemiGround: 0x86796a, hemiI: 5.12, fog: 0xaba69a, fogD: 0.0042, cover: 0.55, exposure: 1.0, haze: 0.7, mist: 0.06, fall: 0, fogS: 0.75, bolt: 0, wind: 0.1 },
   snow: { name: 'SNOWFALL', top: 0x6d7c8c, mid: 0x9fabb6, low: 0xc6ccd0, sun: 0xfff0e0, sunDir: [-0.5, 0.45, -0.5], sunI: 2.94, hemiSky: 0xc4d2e2, hemiGround: 0x9ba3ac, hemiI: 4, fog: 0xaab3bb, fogD: 0.0046, cover: 0.9, exposure: 0.9, haze: 0.25, mist: 0.01, snow: 1, fall: 0.6, fogS: 0.5, bolt: 0, wind: 0.4 },
-  moon: { name: 'MOONLIGHT', top: 0x050a16, mid: 0x12203a, low: 0x26364e, sun: 0xa9c6ff, sunDir: [-0.5, 0.52, -0.55], sunI: 2.63, hemiSky: 0x5f7cae, hemiGround: 0x3a3c48, hemiI: 5.12, fog: 0x1b283a, fogD: 0.0032, cover: 0.34, exposure: 1.25, haze: 0.4, mist: 0.025, star: 1, fall: 0, fogS: 0.35, bolt: 0, wind: 0.2 },
+  moon: { name: 'MOONLIGHT', top: 0x050a16, mid: 0x12203a, low: 0x26364e, sun: 0xa9c6ff, sunDir: [-0.5, 0.52, -0.55], sunI: 2.63, hemiSky: 0x5f7cae, hemiGround: 0x3a3c48, hemiI: 5.12, fog: 0x1b283a, fogD: 0.0032, cover: 0.48, exposure: 1.25, haze: 0.4, mist: 0.025, star: 1, fall: 0, fogS: 0.35, bolt: 0, wind: 0.2 },
   ash: { name: 'BURNING SKY', top: 0x1c0d0c, mid: 0x5b2216, low: 0xd2562a, sun: 0xff5a26, sunDir: [-0.7, 0.16, -0.55], sunI: 7.14, hemiSky: 0xb0705a, hemiGround: 0x7a4632, hemiI: 6.04, fog: 0x7a3520, fogD: 0.0044, cover: 0.85, exposure: 1.1, haze: 0.8, mist: 0.03, embers: 1, fall: 0, fogS: 0.5, bolt: 0.25, wind: 0.6 },
   night: { top: 0x04070d, mid: 0x10161f, low: 0x1d2229, sun: 0x8fb0e0, sunDir: [0.4, 0.5, -0.6], sunI: 0.78, hemiSky: 0x52637c, hemiGround: 0x24242c, hemiI: 3.02, fog: 0x0f141b, fogD: 0.006, cover: 0.85, exposure: 1.1, haze: 0, mist: 0, fall: 0, fogS: 0.5, bolt: 0.9, wind: 0 },
 };
@@ -21,16 +22,17 @@ export const weatherOf = (id) => { const m = MOODS[id] || MOODS.storm; return { 
 export class Sky {
   constructor(renderer, scene, quality) {
     this.scene = scene; this.renderer = renderer; this.flash = 0; this.next = 5; this.onThunder = null; this.lightning = 1;
-    this.u = { tC: { value: TEX.clouds }, uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uDir: { value: new THREE.Vector3() }, uT: { value: 0 }, uCover: { value: 0.7 }, uFlash: { value: 0 }, uFDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() }, uFog: { value: new THREE.Color() }, uStar: { value: 0 }, uDZ: SHARED };
+    this.clouds = new Clouds(renderer); this.u = { tC: { value: TEX.clouds }, tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uAur: { value: 0 }, uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uDir: { value: new THREE.Vector3() }, uT: { value: 0 }, uCover: { value: 0.7 }, uFlash: { value: 0 }, uFDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() }, uFog: { value: new THREE.Color() }, uStar: { value: 0 }, uDZ: SHARED };
     const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, uniforms: this.u,
       vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.0); gl_Position=p.xyww; gl_Position.z=p.w*0.99999; }',
-      fragmentShader: DECL + `uniform sampler2D tC; uniform vec3 uTop,uMid,uLow,uSun,uDir,uFDir,uFog; uniform float uT,uCover,uFlash,uStar; varying vec3 vD; float hs(vec3 p){ p=fract(p*vec3(0.1031,0.103,0.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
+      fragmentShader: DECL + `uniform sampler2D tC,tA,tB; uniform float uMix,uAur; uniform vec3 uTop,uMid,uLow,uSun,uDir,uFDir,uFog; uniform float uT,uCover,uFlash,uStar; varying vec3 vD; float hs(vec3 p){ p=fract(p*vec3(0.1031,0.103,0.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
       void main(){ vec3 d=normalize(vD); float h=max(d.y,0.0); vec3 c=mix(uLow,uMid,smoothstep(0.0,0.16,h)); c=mix(c,uTop,smoothstep(0.1,0.75,h)); float s=max(dot(d,uDir),0.0);
-        c+=uSun*(pow(s,6.0)*0.3+pow(s,60.0)*0.6)*(1.0-uStar*0.7); float disc=smoothstep(0.99935,0.99965,s); if(uStar>0.0){ vec3 g=floor(d*190.0); float r=hs(g); vec3 fp=fract(d*190.0)-0.5; c+=vec3(0.75,0.85,1.0)*step(0.9965,r)*smoothstep(0.4,0.0,length(fp))*(0.5+2.5*fract(r*917.0))*uStar*smoothstep(0.02,0.3,h); } c+=mix(uSun*14.0,vec3(1.6,1.75,2.0)*(0.75+0.25*texture2D(tC,d.xy*6.0).r),uStar)*disc*(1.0-uCover*0.9);
-        vec2 q=d.xz/(h+0.16); vec4 a=texture2D(tC,q*0.09+uT*0.0016), b=texture2D(tC,q*0.21-uT*0.0024); vec4 e=texture2D(tC,q*0.55+uT*0.004); float cn=a.r*0.68+b.g*0.44+(e.r-0.5)*0.22; float cl=smoothstep(1.0-uCover,1.12,cn); float lit=clamp(a.r-texture2D(tC,q*0.09+uT*0.0016+uDir.xz*0.02).r+0.45,0.0,1.0);
-        vec3 cc=mix(uTop*0.55,uMid*1.25,lit)+uSun*pow(s,3.0)*0.34*lit+uSun*pow(s,14.0)*0.9*(1.0-cl)*smoothstep(0.0,0.5,cl); float fd=smoothstep(0.0,0.14,h); c=mix(c,cc,cl*fd*0.94);
-        float fl=uFlash*(0.25+1.6*pow(max(dot(d,uFDir),0.0),5.0)); c+=vec3(0.62,0.7,0.95)*fl*(0.35+cl*b.g*1.2);
-        c=mix(uFog*(1.0+uFlash*0.6)+uDZ[1].rgb*(pow(s,5.0)*0.45+pow(s,40.0)*0.4)*uDZ[0].w,c,smoothstep(-0.03,0.075,d.y));
+        float mu=dot(d,uDir), air=1.0-exp(-0.22/(h+0.09)); c*=0.84+0.16*(1.0+mu*mu); c+=uSun*(dzMie(mu)*(0.35+0.9*air)+pow(s,80.0)*0.4)*(1.0-uStar*0.7); float disc=smoothstep(0.99935,0.99965,s); if(uStar>0.0){ vec3 g=floor(d*190.0); float r=hs(g); vec3 fp=fract(d*190.0)-0.5; c+=vec3(0.75,0.85,1.0)*step(0.9965,r)*smoothstep(0.4,0.0,length(fp))*(0.5+2.5*fract(r*917.0))*uStar*smoothstep(0.02,0.3,h); } c+=mix(uSun*14.0,vec3(1.6,1.75,2.0)*(0.75+0.25*texture2D(tC,d.xy*6.0).r),uStar)*disc;
+        if(uAur>0.0){ vec3 au=vec3(0.0); for(int i=0;i<7;i++){ float k=1.0+float(i)*0.13; vec2 q=d.xz/(h+0.12)*k; float w=texture2D(tC,q*0.035+vec2(uT*0.003,0.0)).r, l=abs(q.y*0.22+(w-0.5)*3.2+sin(q.x*0.5+uT*0.06)*0.5); float ray=0.55+0.45*texture2D(tC,vec2(q.x*0.16+w*0.7,uT*0.01)).g; au+=mix(vec3(0.1,1.0,0.45),vec3(0.55,0.18,0.95),float(i)/6.0)*exp(-l*5.5)*ray*(1.0-float(i)*0.11); } c+=au*0.34*uAur*smoothstep(0.03,0.3,h); }
+        // Clouds: red is light from the sky, green is light from the sun, blue is how much lightning they would catch
+        float cr=sqrt(1.0-h); vec2 cu=0.5+0.5*cr*d.xz/max(length(d.xz),1e-4); vec4 cl=mix(texture2D(tA,cu),texture2D(tB,cu),uMix)*smoothstep(0.0,0.1,h); float cf=exp(-0.09/(h+0.03)); vec3 cc=uTop*0.5*(cl.a-cl.r)+uMid*1.35*cl.r+uSun*cl.g*(1.15-0.55*uStar); cc=mix(uLow*0.82*cl.a,cc,cf); c=c*(1.0-min(cl.a*1.035,1.0))+cc;
+        float fl=uFlash*(0.25+1.6*pow(max(dot(d,uFDir),0.0),5.0)); c+=vec3(0.62,0.7,0.95)*fl*(0.25+cl.b*0.9);
+        c=mix(uFog*(1.0+uFlash*0.6)+uDZ[1].rgb*dzMie(dot(d,uDir))*uDZ[0].w,c,smoothstep(-0.03,0.075,d.y));
         gl_FragColor=vec4(c,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -43,8 +45,7 @@ export class Sky {
     this.rain = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.ru,
       vertexShader: 'attribute vec3 off; uniform float uT,uFall,uSnow,uWind; uniform vec3 uC; varying float vA; varying vec2 vQ; void main(){ vec3 B=vec3(26.,16.,26.); vQ=position.xy; vec3 p=off*B; p.y-=uT*uFall*(0.85+off.x*0.3); p.x+=uT*uWind+uSnow*sin(uT*1.3+off.z*40.)*0.5; p.z+=uSnow*cos(uT*1.1+off.x*40.)*0.5; p=mod(p-uC,B)-B*0.5+uC; vec4 m=viewMatrix*vec4(p,1.0); vec4 m2=viewMatrix*vec4(p+vec3(-0.036*uWind,0.55,0.0),1.0); vec2 d=normalize(m2.xy-m.xy+1e-5); float w=0.004+length(m.xyz)*0.0006; vec4 r=mix(m,m2,position.y+0.5); r.xy+=vec2(-d.y,d.x)*position.x*w; if(uSnow>0.5){ r=m; r.xy+=position.xy*(0.016+0.022*off.y+length(m.xyz)*0.0012); } vA=smoothstep(0.4,1.6,-m.z)*(1.0-smoothstep(9.0,14.0,-m.z)); gl_Position=projectionMatrix*r; }',
       fragmentShader: 'uniform float uA,uFlash,uSnow; varying float vA; varying vec2 vQ; void main(){ float k=uSnow>0.5?smoothstep(0.5,0.1,length(vQ))*0.85:0.3; gl_FragColor=vec4(mix(vec3(0.66,0.71,0.78),vec3(0.95,0.97,1.0),uSnow)+uFlash*0.4,vA*min(uA*1.3,1.0)*k); }' })); this.rain.frustumCulled = false; this.rain.renderOrder = 9; scene.add(this.rain);
-    // A jagged bolt that is re-rolled on every strike
-    this.boltGeo = new THREE.BufferGeometry(); this.boltGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(120 * 3), 3)); this.bolt = new THREE.Mesh(this.boltGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.5, 7), transparent: true, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, depthWrite: false })); this.bolt.visible = false; this.bolt.frustumCulled = false; scene.add(this.bolt);
+    this.bolts = new Bolts(scene);
     scene.fog = new THREE.FogExp2(0x555555, 0.004); this.pm = new THREE.PMREMGenerator(renderer); this.setMood('storm');
   }
   setShadow(q) {
@@ -53,25 +54,23 @@ export class Sky {
   /** w: { id, fall, fog, bolt, wind }. Leaves everything ready for the next frame. */
   setMood(w) {
     if (typeof w === 'string') w = weatherOf(w); const same = this.w?.id === w.id; this.w = { ...w }; const m = (this.mood = MOODS[w.id] || MOODS.storm), u = this.u; const fk = Math.pow(4, (w.fog - m.fogS) * 2); this.fogD = m.fogD * fk; this.rainAmt = w.fall; this.lightning = w.bolt * 1.8; this.ru.uSnow.value = m.snow ? 1 : 0; this.ru.uWind.value = 0.3 + w.wind * 5; this.snowing = !!m.snow; this.embers = m.embers || 0; u.uStar.value = m.star || 0; u.uCover.value = m.cover;
-    setAir({ dir: u.uDir.value.fromArray(m.sunDir).normalize(), sun: m.sun, haze: m.haze, mist: (m.mist + Math.max(0, w.fog - m.fogS) * 0.06) * Math.min(1.5, fk), mistH: 2.6, snow: m.snow ? 0.35 + 0.65 * w.fall : 0, wet: m.snow ? 0 : w.fall }); this.exposure = m.exposure; this.onMood?.(); if (same) return; u.uTop.value.set(m.top); u.uMid.value.set(m.mid); u.uLow.value.set(m.low); u.uSun.value.set(m.sun); u.uFog.value.set(m.fog);
+    setAir({ dir: u.uDir.value.fromArray(m.sunDir).normalize(), sun: m.sun, haze: m.haze, mist: (m.mist + Math.max(0, w.fog - m.fogS) * 0.06) * Math.min(1.5, fk), mistH: 2.6, snow: m.snow ? 0.35 + 0.65 * w.fall : 0, wet: m.snow ? 0 : w.fall }); this.exposure = m.exposure; this.onMood?.(); this.cover = this.cover0 = m.cover; if (same) return; u.uTop.value.set(m.top); u.uMid.value.set(m.mid); u.uLow.value.set(m.low); u.uSun.value.set(m.sun); u.uFog.value.set(m.fog);
     this.hemi.color.set(m.hemiSky); this.hemi.groundColor.set(m.hemiGround); this.hemi.intensity = m.hemiI; this.sun.color.set(m.sun); this.sun.intensity = m.sunI; this.scene.fog.color.set(m.fog); this.scene.fog.density = this.fogD;
+    this.clouds.bake(m.cover, u.uDir.value); this._cloudTex();
     const s = new THREE.Scene(), d = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), this.dome.material); s.add(d); const cap = new THREE.Mesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2).translate(0, -1, 0), new THREE.MeshBasicMaterial({ color: m.hemiGround })); s.add(cap); const tm = this.renderer.toneMapping; this.renderer.toneMapping = THREE.NoToneMapping; if (this.env) this.env.dispose(); this.env = this.pm.fromScene(s, 0.02); this.renderer.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = 0.7;
   }
-  strike(center, force) {
-    const a = rand(6.28), r = rand(180, 420), x = center.x + Math.cos(a) * r, z = center.z + Math.sin(a) * r; this.flash = 1; this.u.uFDir.value.set(x - center.x, 120, z - center.z).normalize();
-    if (force || Math.random() < 0.6) {
-      const p = this.boltGeo.attributes.position; let i = 0, bx = x, by = 190, bz = z; const px = -Math.sin(a), pz = Math.cos(a);
-      for (let k = 0; k < 20; k++) { const nx = bx + px * rand(-11, 11), nz = bz + pz * rand(-11, 11), ny = by - 11, w = 0.9 * (1 - k / 26); for (const [vx, vy, vz] of [[bx - px * w, by, bz - pz * w], [bx + px * w, by, bz + pz * w], [nx - px * w, ny, nz - pz * w], [nx - px * w, ny, nz - pz * w], [bx + px * w, by, bz + pz * w], [nx + px * w, ny, nz + pz * w]]) p.setXYZ(i++, vx, vy, vz); bx = nx; by = ny; bz = nz; }
-      p.needsUpdate = true; this.bolt.visible = true; this.boltT = 0.22;
-    }
-    if (this.onThunder) this.onThunder({ x, y: 60, z }, r);
+  _cloudTex() { const u = this.u, c = this.clouds; u.tA.value = c.a; u.tB.value = c.b; u.uMix.value = c.k; }
+  /** One strike. at is where it hits the ground, or nothing for somewhere out there. */
+  strike(center, at) {
+    const a = rand(6.28), r = rand(130, 420), x = at ? at.x : center.x + Math.cos(a) * r, z = at ? at.z : center.z + Math.sin(a) * r, d = Math.hypot(x - center.x, z - center.z) || 1; this.u.uFDir.value.set(x - center.x, Math.max(60, d * 0.5), z - center.z).normalize();
+    if (at || Math.random() < 0.75) this.bolts.make([x + rand(-60, 60), 210 + (at?.y || 0), z + rand(-60, 60)], [x, at ? at.y : -4, z]); else { this.bolts.t = 9; this.flash = 1; } this.onThunder?.({ x, y: 60, z }, d);
   }
   /** Guns beyond the horizon light the clouds. */
   rumble(cam) { const a = rand(6.28); this.u.uFDir.value.set(Math.cos(a), 0.12, Math.sin(a)).normalize(); this.flash = Math.max(this.flash, rand(0.12, 0.3)); void cam; }
   update(dt, cam, fallSpeed = 0) {
     this.u.uT.value += dt; this.dome.position.copy(cam); this.next -= dt; if (this.next <= 0 && this.lightning > 0.02) { this.next = rand(5, 17) / this.lightning; this.strike(cam); }
-    this.scene.fog.density = this.fogD * (1 - 0.72 * clamp01((cam.y - 25) / 90)); this.flash = Math.max(0, this.flash - dt * 2.6); const f = this.flash > 0 ? this.flash * (0.55 + 0.45 * Math.sin(this.flash * 46)) : 0; this.u.uFlash.value = f; this.ru.uFlash.value = f;
-    this.hemi.intensity = this.mood.hemiI * (this.cabin ? 0.42 : 1) + f * 2.2; this.sun.intensity = this.cabin ? 0 : this.mood.sunI; this.scene.environmentIntensity = this.cabin ? 0.3 : 0.7; this.boltT -= dt; if (this.bolt.visible) { this.bolt.visible = this.boltT > 0; this.bolt.material.opacity = clamp01(this.boltT * 8); }
+    this.scene.fog.density = this.fogD * (1 - 0.72 * clamp01((cam.y - 25) / 90)); this.flash = Math.max(0, this.flash - dt * 2.6); const f = Math.max(this.flash > 0 ? this.flash * (0.55 + 0.45 * Math.sin(this.flash * 46)) : 0, this.bolts.update(dt)); this.clouds.update(dt, this.cover, this.w.wind); this._cloudTex(); this.u.uFlash.value = f; this.ru.uFlash.value = f;
+    this.hemi.intensity = this.mood.hemiI * (this.cabin ? 0.42 : 1) + f * 2.2; this.sun.intensity = this.cabin ? 0 : this.mood.sunI; this.scene.environmentIntensity = this.cabin ? 0.3 : 0.7;
     this.ru.uT.value += dt; this.ru.uC.value.copy(cam); this.ru.uA.value = this.cabin ? 0 : this.rainAmt; this.ru.uFall.value = (this.snowing ? 1.5 : 15) - fallSpeed; setFogCol(this.scene.fog.color, f, this.u.uT.value % 1000); this.rain.visible = this.rainAmt > 0.01 && !this.cabin;
     // Snap the shadow box to whole texels so shadows do not shimmer
     const st = (this.shR * 2) / this.sun.shadow.mapSize.x * 8, cx = Math.round(cam.x / st) * st, cz = Math.round(cam.z / st) * st, cy = Math.round(cam.y / 4) * 4, d = this.u.uDir.value; this.sun.target.position.set(cx, cy, cz); this.sun.position.set(cx + d.x * 90, cy + d.y * 90, cz + d.z * 90);

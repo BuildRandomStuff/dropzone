@@ -1,6 +1,6 @@
 import { outland } from './outland.js';
 import { scenery, FLATS, PADS } from './scenery.js';
-import { weathered } from './look.js';
+import { pbr, weathered } from './look.js';
 import { earth, boards } from './trench.js';
 import * as THREE from 'three';
 import { TEX, Screen } from './textures.js';
@@ -9,7 +9,7 @@ import { Terrain, HX, HZ } from './terrain.js';
 import { World } from './physics.js';
 import { rng, V, lerp, noise, clamp } from './util.js';
 
-const std = (t, o = {}) => new THREE.MeshLambertMaterial({ map: t.map, normalMap: t.normal, vertexColors: true, normalScale: new THREE.Vector2(0.9, 0.9), ...o });
+const std = (t, o = {}) => pbr({ map: t.map, normalMap: t.normal, vertexColors: true, normalScale: new THREE.Vector2(0.9, 0.9), ...o });
 const wireTex = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#6b635a'; g.lineWidth = 1.6; for (let i = -1; i < 9; i++) { g.beginPath(); g.ellipse(i * 32 + 16, 34, 25, 27, 0, 0, 7); g.stroke(); for (let a = 0; a < 7; a++) { const x = i * 32 + 16 + Math.cos(a) * 25, y = 34 + Math.sin(a) * 27; g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); } } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
 const reedTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 46; i++) { const x = 14 + Math.random() * 100, h = 40 + Math.random() * 82, b = (Math.random() - 0.5) * 34; g.strokeStyle = `hsl(${38 + Math.random() * 26} ${14 + Math.random() * 14}% ${28 + Math.random() * 24}%)`; g.lineWidth = 1.5 + Math.random() * 2; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x, 128 - h * 0.6, x + b, 128 - h); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
@@ -17,8 +17,8 @@ export function worldMaterials() {
   return {
     wood: weathered(std(TEX.wood)), bag: weathered(std(TEX.burlap)), concrete: std(TEX.concrete), cloth: std(TEX.fabric, { side: THREE.DoubleSide }),
     mud: weathered(std(TEX.mud)), metal: new THREE.MeshStandardMaterial({ map: TEX.metal.map, normalMap: TEX.metal.normal, vertexColors: true, metalness: 0.5, roughness: 0.55 }),
-    wire: new THREE.MeshLambertMaterial({ map: wireTex(), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true }),
-    reed: weathered(new THREE.MeshLambertMaterial({ map: reedTex(), alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true })),
+    wire: pbr({ map: wireTex(), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true }),
+    reed: weathered(pbr({ map: reedTex(), alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true })),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.1, 1.1) }),
   };
 }

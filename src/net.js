@@ -5,7 +5,7 @@ import { V } from './util.js';
 
 // Friends connect straight to each other. The player who makes the code runs the battle for everyone.
 // PeerJS's free public server is used only to introduce the two headsets to each other.
-const PRE = 'dropzone-v2-', VER = 5, MAX = 6;
+const PRE = 'dropzone-v2-', VER = 6, MAX = 6;
 export const TEAMS = [{ name: 'GREEN TEAM', col: '#9fe0a6' }, { name: 'RED TEAM', col: '#ff8a6a' }];
 export const cleanCode = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 const NAMES = ['Viper', 'Moose', 'Ghost', 'Rocket', 'Badger', 'Falcon', 'Tank', 'Comet', 'Bishop', 'Wolf', 'Ember', 'Rhino'];
@@ -102,7 +102,7 @@ export class Net {
   // ---- Bodies ----
   _pack() {
     const g = this.g, P = g.player, H = P.hands, W = g.weapons, gi = (i) => { const k = W.gunIn(i); return k ? GUN_IDS.indexOf(k.id) : -1; }, st = g.station, ph = g.phase === 'plane' ? 0 : g.phase === 'fall' ? 1 : 2, desk = !g.input.xr, hp = (i) => (desk && !H[i].held ? P.head.clone().add(V(i ? 0.24 : -0.24, -0.5, -0.14).applyAxisAngle({ x: 0, y: 1, z: 0 }, P.bodyYaw)) : H[i].showAt || H[i].pos), q4 = (q) => [r3(q.x), r3(q.y), r3(q.z), r3(q.w)];
-    return [v3(P.head), q4(P.headQ), v3(hp(0)), q4(H[0].showQ || H[0].q), v3(hp(1)), q4(H[1].showQ || H[1].q), r2(P.bodyYaw), gi(0), gi(1), (P.dead ? 1 : 0) | (P.mode === 'cine' ? 2 : 0) | (P.mode === 'chute' ? 4 : 0) | (st?.hp ? 8 : 0) | (H[0].held || g.input.hands[0].grip > 0.4 ? 16 : 0) | (H[1].held || g.input.hands[1].grip > 0.4 ? 32 : 0), Math.round(P.hp), ph, r2(this.g.head || 0)];
+    return [v3(P.head), q4(P.headQ), v3(hp(0)), q4(H[0].showQ || H[0].q), v3(hp(1)), q4(H[1].showQ || H[1].q), r2(P.bodyYaw), gi(0), gi(1), (P.dead ? 1 : 0) | (P.mode === 'cine' ? 2 : 0) | (P.mode === 'chute' ? 4 : 0) | (st?.hp ? 8 : 0) | (H[0].held || g.input.hands[0].grip > 0.4 ? 16 : 0) | (H[1].held || g.input.hands[1].grip > 0.4 ? 32 : 0) | (g.wounds?.flags || 0), Math.round(P.hp), ph, r2(this.g.head || 0)];
   }
   on_p(m) { const k = this.mates.get(m.f); if (k && Array.isArray(m.s)) k.read(m.s); }
   on_ps(m) { for (const [pid, s] of m.l) if (pid !== this.me) this.mates.get(pid)?.read(s); }
@@ -120,7 +120,7 @@ export class Net {
   on_hit(m) { if (!this.live) return; const s = this.g.army.list[m.i]; if (s && !s.dead) this.g.army.hurt(s, m.d, { by: 'mate', pid: m.f, weapon: m.w, head: m.h, dir: vec(m.r), force: m.o, blast: m.b, point: m.p ? vec(m.p) : null }); }
   on_kill(m) { const g = this.g; g.onKill({ team: 1 - g.team }, { by: 'player', weapon: m.w, head: m.h }); if (m.r) g.save.progress('raider'); }
   on_tank() { this.g.save.add(15, 'Tank destroyed'); this.g.save.progress('tank'); }
-  on_dmg(m) { const P = this.g.player; if (this.live && P.mode !== 'cine') P.damage(Math.min(999, Math.max(0, +m.n || 0)), m.pl && this.mates.get(m.f)?.team !== this.g.team ? { by: 'mate', pid: m.f, weapon: m.w, head: !!m.h } : { by: 'enemy' }); }
+  on_dmg(m) { const P = this.g.player; if (this.live && P.mode !== 'cine') P.damage(Math.min(999, Math.max(0, +m.n || 0)), m.pl && this.mates.get(m.f)?.team !== this.g.team ? { by: 'mate', pid: m.f, weapon: m.w, head: !!m.h } : { by: 'enemy' }); if (this.live && Array.isArray(m.q)) this.g.wounds.take(m.q[0] ? 1 : 0, !!m.q[1], +m.q[2] || 1); }
   on_slain(m) { const g = this.g, k = this.mates.get(m.f); if (!k) return; g.onKill({ team: 1 - g.team }, { by: 'player', weapon: m.w, head: m.h }); g.say('You got ' + k.name, 2.4); }
   shell(i, s) { this.tell('sh', { i, x: r2(s.to.x), z: r2(s.to.z), T: r3(s.T), c: r2(s.cr) }); }
   on_sh(m) { const A = this.g.artillery; if (this.live && A) { const h = A.guns[m.i]; if (h) A.fire(h, V(m.x, 0, m.z), m.T, m.c); } }

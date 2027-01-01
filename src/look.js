@@ -1,11 +1,11 @@
-import { ShaderChunk, ShaderLib, Color } from 'three';
+import { ShaderChunk, ShaderLib, Color, MeshStandardMaterial } from 'three';
 import { BOX, VOL } from './light.js';
 
 // One small block of numbers that every material reads: air, mist, sunlight haze, weather on surfaces and colour grading.
 // It costs almost nothing per pixel, so it is safe on a headset where full-screen effects are not.
 const D = new Float32Array(24); export const SHARED = { value: D };
 /* 0: sun direction, haze strength | 1: haze colour, mist density | 2: mist height, mist floor, contrast, colour | 3: shadow tint, film | 4: snow, wet, flash, time | 5: fog colour */
-export const DECL = '#ifndef DZ_U\n#define DZ_U\nuniform vec4 uDZ[6];\n#endif\n';
+export const DECL = '#ifndef DZ_U\n#define DZ_U\nuniform vec4 uDZ[6];\n// Mie scattering: how strongly haze throws sunlight forward, towards you (Henyey-Greenstein, one wide and one tight lobe)\nfloat dzMie(float m){ float a=1.36-1.2*m, b=1.6724-1.64*m; return 0.0135/(a*sqrt(a))+0.0042/(b*sqrt(b)); }\n#endif\n';
 for (const k in ShaderLib) if (ShaderLib[k].uniforms) Object.assign(ShaderLib[k].uniforms, { uDZ: SHARED, uDZB: BOX, uDZV: VOL });
 ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogW;\n#endif';
 ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogW=mvPosition.xyz*mat3(viewMatrix);\n#endif';
@@ -13,7 +13,7 @@ ShaderChunk.fog_pars_fragment = DECL + `#ifdef USE_FOG
 uniform vec3 fogColor; uniform float fogDensity; varying vec3 vFogW;
 vec3 dzFog(vec3 c){ float d=length(vFogW); vec3 w=vFogW/max(d,0.001); float f=exp(-fogDensity*fogDensity*d*d);
   float k=1.0/max(uDZ[2].x,0.5), t=clamp(vFogW.y*k,-8.0,60.0), q=abs(t)<0.02?1.0:(1.0-exp(-t))/t; f*=exp(-uDZ[1].w*exp(-clamp((cameraPosition.y-uDZ[2].y)*k,-1.5,40.0))*q*d);
-  float s=max(dot(w,uDZ[0].xyz),0.0); vec3 fc=uDZ[5].rgb*(1.0+uDZ[4].z*0.6)+uDZ[1].rgb*(pow(s,5.0)*0.45+pow(s,40.0)*0.4)*uDZ[0].w; return mix(fc,c,max(f,0.045)); }
+  vec3 fc=uDZ[5].rgb*(1.0+uDZ[4].z*0.6)+uDZ[1].rgb*dzMie(dot(w,uDZ[0].xyz))*uDZ[0].w; return mix(fc,c,max(f,0.045)); }
 #if defined(LAMBERT)||defined(STANDARD)
 uniform highp sampler3D uDZV; uniform vec4 uDZB[2];
 // red: lamps, green: fires, blue: sun, alpha: open sky
@@ -38,7 +38,13 @@ export function weathered(m) {
     #ifdef STANDARD
       roughnessFactor=mix(mix(roughnessFactor,roughnessFactor*0.5,uDZ[4].y*(0.35+0.65*smoothstep(0.2,0.9,up))),0.85,sn);
     #endif
-    }`); }; const key = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => (key ? String(old) : '') + 'wx'; return m;
+    }`).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+    { float dzF=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),5.0), dzWt=uDZ[4].y*(1.0-uDZ[4].x)*smoothstep(0.1,0.8,(vec4(normal,0.0)*viewMatrix).y); material.specularColorBlended=max(material.specularColorBlended,vec3(0.03+0.5*dzF)*dzWt); material.roughness=mix(material.roughness,material.roughness*0.55,dzWt*dzF); }`); }; const key = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => String(old) + (key ? key() : '') + 'wx'; return m;
+}
+
+/** A physically based surface: how rough it is varies with the grain of its own picture, so light slides over it unevenly. */
+export function pbr(o = {}) {
+  const m = new MeshStandardMaterial({ roughness: 0.86, metalness: 0, envMapIntensity: 0.8, ...o }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(dot(diffuseColor.rgb,vec3(0.333))-0.22)*0.45,0.12,1.0);'); }; m.customProgramCacheKey = () => 'pbr'; return m;
 }
 
 export const FILTERS = [

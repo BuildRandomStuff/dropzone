@@ -6,7 +6,7 @@ import { GUN_IDS, GUNS, displayGun, skinMaterial, gunGeo } from './guns.js';
 import { Panel, makeButton, FONT, INK, DIM, AMB } from './ui.js';
 import { SHOP } from './save.js';
 import { MOODS, WEATHER, weatherOf } from './sky.js';
-import { FILTERS } from './look.js';
+import { pbr, FILTERS } from './look.js';
 import { TEAMS } from './net.js';
 import { dressTail } from './cabin.js';
 import { DIFF, nextDiff } from './rules.js';
@@ -28,7 +28,7 @@ export class GunRack {
 /** The plane is the lobby: pick a map, dress, take a gun, open the ramp, jump. */
 export class Plane {
   constructor(g) {
-    this.g = g; this.group = new THREE.Group(); g.scene.add(this.group); this.world = new World(); this.ramp = 0; this.rampTo = 0; this.map = 'trenches'; this.code = ''; this.tab = 'jacket'; this.page = 0; this.t = 0; const W = this.world, M = { metal: new THREE.MeshStandardMaterial({ map: TEX.metal.map, normalMap: TEX.metal.normal, vertexColors: true, metalness: 0.4, roughness: 0.6 }), cloth: new THREE.MeshLambertMaterial({ map: TEX.fabric.map, vertexColors: true }) }, parts = [], soft = [], add = (gm, c) => parts.push(paint(gm, c)), box = (w, h, d, x, y, z, c, o = {}) => { const k = cbox(w, h, d, o.c); if (o.rx) k.rotateX(o.rx); if (o.rz) k.rotateZ(o.rz); (o.soft ? soft : parts).push(paint(k.translate(x, y, z), c)); if (o.hit) W.addBox(x, y, z, w / 2, h / 2, d / 2, null, { kind: 'metal' }); }, C = 0x59604f, D = 0x343930, F = 0x3b3d3a;
+    this.g = g; this.group = new THREE.Group(); g.scene.add(this.group); this.world = new World(); this.ramp = 0; this.rampTo = 0; this.map = 'trenches'; this.code = ''; this.tab = 'jacket'; this.page = 0; this.t = 0; const W = this.world, M = { metal: new THREE.MeshStandardMaterial({ map: TEX.metal.map, normalMap: TEX.metal.normal, vertexColors: true, metalness: 0.4, roughness: 0.6 }), cloth: pbr({ map: TEX.fabric.map, vertexColors: true }) }, parts = [], soft = [], add = (gm, c) => parts.push(paint(gm, c)), box = (w, h, d, x, y, z, c, o = {}) => { const k = cbox(w, h, d, o.c); if (o.rx) k.rotateX(o.rx); if (o.rz) k.rotateZ(o.rz); (o.soft ? soft : parts).push(paint(k.translate(x, y, z), c)); if (o.hit) W.addBox(x, y, z, w / 2, h / 2, d / 2, null, { kind: 'metal' }); }, C = 0x59604f, D = 0x343930, F = 0x3b3d3a;
     box(3.5, 0.12, 14, 0, -0.06, 0, F, { hit: 1 }); for (let z = -6.6; z < 7; z += 0.42) box(3.3, 0.012, 0.05, 0, 0.004, z, 0x2a2c2a, { c: 0.002 }); for (const x of [-0.75, 0.75]) box(0.09, 0.02, 13.6, x, 0.008, 0, 0x77796f, { c: 0.003 }); const R = 1.95, cy = 0.75; const skin = new THREE.CylinderGeometry(R, R, 14, 28, 14, true, -2.27, 4.54).rotateX(Math.PI / 2); // half-pipe fuselage
     skin.rotateZ(Math.PI); const ps = skin.attributes.position; for (let i = 0; i < ps.count; i++) ps.setY(i, ps.getY(i) * 0.92 + cy); const nm = skin.attributes.normal; for (let i = 0; i < nm.count; i++) nm.setXYZ(i, -nm.getX(i), -nm.getY(i), -nm.getZ(i)); { const ix = skin.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } add(skin, C);
     for (let k = 0; k <= 12; k++) { const z = -6.8 + k * 1.13, n = 14; for (let i = 0; i < n; i++) { const t0 = -2.2 + 4.4 * (i + 0.5) / n, x = Math.sin(t0) * (R - 0.05), y = Math.cos(t0) * (R - 0.05) * 0.92 + cy; box(0.09, 0.66, 0.08, 0, 0, 0, D, { c: 0.015 }); const g0 = parts.pop(); g0.rotateZ(Math.PI / 2 - t0); parts.push(g0.translate(x, y, z)); } } for (const [x, y] of [[-0.85, 2.3], [0.85, 2.3], [-1.45, 1.75], [1.45, 1.75]]) box(0.035, 0.035, 13.8, x, y, 0, x < 0 ? 0x8a3a2a : 0x4a5560, { c: 0.01 });

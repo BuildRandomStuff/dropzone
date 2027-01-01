@@ -22,6 +22,7 @@ export class Input {
         h.active = true; h.src = s; h.pos.copy(g.transform.position); const o = r.transform.orientation; h.quat.set(o.x, o.y, o.z, o.w); const b = s.gamepad.buttons, a = s.gamepad.axes; h.trigger = b[0]?.value || 0; h.grip = b[1]?.value || 0; h.stick = !!b[3]?.pressed; h.a = !!b[4]?.pressed; h.b = !!b[5]?.pressed; h.sx = a[2] || 0; h.sy = a[3] || 0;
       }
     } else { this.head.pos.set(0, 1.6, 0); this.head.quat.setFromEuler(EU.set(this.look.y, this.look.x, 0, 'YXZ')); for (const h of this.hands) h.active = false; }
+    if (this.off) for (const i of [0, 1]) if (this.off[i]) { const h = this.hands[i]; h.grip = h.trigger = 0; if (!i) h.b = false; } // that arm is gone
     for (const h of this.hands) this._edges(h);
   }
   key(c) { return !!this.keys[c]; }

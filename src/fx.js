@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { TEX } from './textures.js';
+import { GpuPool, Tracers } from './gpu.js';
 import { clamp01, rand, lerp } from './util.js';
 
-// Two draw calls draw every particle in the game: one soft (smoke, dirt), one glowing (fire, sparks).
+// Smoke is sorted by the game so it stacks properly. Everything that glows, and every flying chip, lives on the graphics chip (gpu.js).
 const VERT = `
 attribute vec4 iPos; attribute vec4 iCol; attribute vec4 iVel; varying vec2 vUv; varying vec4 vCol; varying float vFog;
 uniform float uStretch;
@@ -50,9 +51,8 @@ const P = (o) => { const c = o.col || [1, 1, 1], e = o.col1 || c; return { x: o.
 
 export class FX {
   constructor(quality) {
-    this.group = new THREE.Group(); this.soft = new Pool(quality.particles, false); this.glow = new Pool(420, true); this.group.add(this.soft.mesh, this.glow.mesh); this.wind = new THREE.Vector3(0.8, 0, 0.3); this.density = 1;
-    // Tracers: stretched glowing sticks
-    this.tr = []; const N = 90; this.trMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), N); this.trMesh.frustumCulled = false; this.trMesh.renderOrder = 12; this.trMesh.setColorAt(0, new THREE.Color()); this.trMesh.count = 0; this.trMax = N; this.group.add(this.trMesh);
+    this.group = new THREE.Group(); this.soft = new Pool(quality.particles, false); this.glow = new GpuPool(4096, true); this.chips = new GpuPool(1536, false); this.group.add(this.soft.mesh, this.glow.mesh, this.chips.mesh); this.wind = new THREE.Vector3(0.8, 0, 0.3); this.density = 1;
+    this.trails = new Tracers(640); this.group.add(this.trails.mesh);
     // Two roaming lights shared by every flash and explosion
     this.lights = [0, 1].map(() => { const l = new THREE.PointLight(0xffa050, 0, 45, 1.6); l.userData = { t: 0, life: 1, i: 0 }; this.group.add(l); return l; });
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._z = new THREE.Vector3(0, 0, 1); this._c = new THREE.Color();
@@ -61,7 +61,7 @@ export class FX {
     this.holeN = 0; const hg = new THREE.PlaneGeometry(0.09, 0.09), uv = hg.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, 0.5 + uv.getX(i) * 0.25, 0.75 + uv.getY(i) * 0.25);
     this.holes = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ map: TEX.particles, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 80); this.holes.count = 0; this.holes.frustumCulled = false; this.group.add(this.holes);
   }
-  setFog(color, density) { for (const p of [this.soft, this.glow]) { p.mat.uniforms.uFog.value.copy(color); p.mat.uniforms.uDensity.value = density; } }
+  setFog(color, density) { for (const p of [this.soft, this.glow, this.chips]) { p.mat.uniforms.uFog.value.copy(color); p.mat.uniforms.uDensity.value = density; } this.trails.mat.uniforms.uDensity.value = density; }
   light(x, y, z, color, intensity, life, dist = 45) { const l = this.lights[0].intensity <= this.lights[1].intensity ? this.lights[0] : this.lights[1]; l.position.set(x, y, z); l.color.set(color); l.distance = dist; l.userData.t = 0; l.userData.life = life; l.userData.i = intensity; l.intensity = intensity; }
 
   muzzle(p, d, size = 1, smoke = 1) {
@@ -76,8 +76,8 @@ export class FX {
     if (kind === 'water') { for (let i = 0; i < 3; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: rand(-0.4, 0.4), vy: rand(2, 4.5), vz: rand(-0.4, 0.4), life: rand(0.4, 0.8), s0: 0.12, s1: 0.7, col: [0.72, 0.78, 0.81], a: 0.6, g: 8, tile: Math.random() * 4 | 0, low: true })); return; }
     const dirt = kind === 'dirt' || kind === 'bag', c = dirt ? [0.27, 0.21, 0.15] : kind === 'wood' ? [0.4, 0.31, 0.2] : [0.5, 0.49, 0.47];
     for (let i = 0; i < 2; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: n.x * rand(0.6, 2.2) + rand(-0.4, 0.4), vy: n.y * rand(0.6, 2.2) + rand(0, 0.7), vz: n.z * rand(0.6, 2.2) + rand(-0.4, 0.4), life: rand(0.35, 0.9), s0: 0.06, s1: 0.5, col: c, a: 0.55, drag: 3, g: 0.6, tile: Math.random() * 4 | 0, low: true }));
-    for (let i = 0; i < 3; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: n.x * 3 + rand(-1.5, 1.5), vy: n.y * 3 + rand(0.5, 2), vz: n.z * 3 + rand(-1.5, 1.5), life: 0.5, s0: 0.03, s1: 0.02, col: c.map((v) => v * 0.7), g: 9.8, tile: 8, in: 0, low: true }));
-    if (kind === 'metal' || kind === 'concrete') this.sparks(p, n, kind === 'metal' ? 6 : 2, 4);
+    for (let i = 0; i < 9 * this.density; i++) this.chips.spawn(P({ x: p.x, y: p.y, z: p.z, vx: n.x * 3 + rand(-1.5, 1.5), vy: n.y * 3 + rand(0.5, 2), vz: n.z * 3 + rand(-1.5, 1.5), life: rand(0.4, 0.8), s0: rand(0.015, 0.04), s1: 0.015, col: c.map((v) => v * 0.7), g: 9.8, tile: 8, spin: rand(-3, 3), in: 0 }));
+    if (kind === 'metal' || kind === 'concrete') this.sparks(p, n, (kind === 'metal' ? 22 : 7) * this.density, kind === 'metal' ? 6 : 4);
     if (!dirt) { this._q.setFromUnitVectors(this._z, n); this._m.compose(this._v.copy(p).addScaledVector(n, 0.004), this._q, this._s.setScalar(rand(0.6, 1.1))); this.holes.setMatrixAt(this.holeN % 80, this._m); this.holeN++; this.holes.count = Math.min(80, this.holeN); this.holes.instanceMatrix.needsUpdate = true; }
   }
   blood(p, d) { for (let i = 0; i < 4; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: d.x * rand(0.5, 2) + rand(-0.5, 0.5), vy: d.y + rand(-0.1, 0.9), vz: d.z * rand(0.5, 2) + rand(-0.5, 0.5), life: rand(0.25, 0.55), s0: 0.05, s1: 0.32, col: [0.42, 0.02, 0.02], a: 0.6, drag: 4, g: 2, tile: Math.random() * 4 | 0 })); }
@@ -94,24 +94,23 @@ export class FX {
     for (let i = 0; i < 7 * q; i++) this.glow.spawn(P({ ...xyz(p, rand(-0.6, 0.6) * s, rand(0.2, 1.4) * s, rand(-0.6, 0.6) * s), vx: rand(-4, 4) * s, vy: rand(1, 8) * s, vz: rand(-4, 4) * s, life: rand(0.2, 0.5), s0: 0.9 * s, s1: 2.8 * s, col: [4, 1.7, 0.4], col1: [0.9, 0.15, 0.02], drag: 3, tile: 11, spin: rand(-0.6, 0.6), in: 0.03 }));
     for (let i = 0; i < 6 * q; i++) { const a = rand(6.28), r = rand(0.1, 0.5); this.soft.spawn(P({ ...xyz(p, 0, 0.3, 0), vx: Math.cos(a) * r * 7 * s, vy: rand(8, 17) * Math.sqrt(s), vz: Math.sin(a) * r * 7 * s, life: rand(0.9, 1.6), s0: 0.8 * s, s1: 4 * s, col: [0.17, 0.125, 0.085], a: 0.95, drag: 1, g: 11, tile: 12 + (Math.random() * 2 | 0), spin: rand(-0.2, 0.2), in: 0.02 })); }
     for (let i = 0; i < 9 * q; i++) { const a = rand(6.28); this.soft.spawn(P({ ...xyz(p, rand(-0.8, 0.8) * s, rand(0.2, 1.6) * s, rand(-0.8, 0.8) * s), vx: Math.cos(a) * rand(0.5, 3.2) * s, vy: rand(0.8, 4) * s, vz: Math.sin(a) * rand(0.5, 3.2) * s, life: rand(2, 4.5), s0: 1.2 * s, s1: rand(4, 6.5) * s, col: [0.16, 0.14, 0.125], col1: [0.32, 0.3, 0.29], a: 0.6, drag: 1.7, wind: 1.2, tile: Math.random() * 4 | 0, spin: rand(-0.12, 0.12), in: 0.05 })); }
-    for (let i = 0; i < 12 * q; i++) { const a = rand(6.28), v = rand(2, 8) * Math.sqrt(s); this.soft.spawn(P({ ...xyz(p, 0, 0.3, 0), vx: Math.cos(a) * v, vy: rand(5, 14), vz: Math.sin(a) * v, life: rand(1, 2.2), s0: rand(0.08, 0.26) * s, col: [0.13, 0.1, 0.07], g: 11, tile: 8 + (Math.random() * 2 | 0), spin: rand(-2, 2), in: 0, floor, low: true })); }
-    this.sparks({ x: p.x, y: p.y + 0.4, z: p.z }, { x: 0, y: 1, z: 0 }, 10 * q, 12 * s);
+    for (let i = 0; i < 46 * q; i++) { const a = rand(6.28), v = rand(2, 10) * Math.sqrt(s); this.chips.spawn(P({ ...xyz(p, 0, 0.3, 0), vx: Math.cos(a) * v, vy: rand(5, 14), vz: Math.sin(a) * v, life: rand(1.4, 3.4), s0: rand(0.05, 0.24) * s, col: [0.13, 0.1, 0.07], g: 11, tile: 8 + (Math.random() * 2 | 0), spin: rand(-2, 2), in: 0, floor })); }
+    this.sparks({ x: p.x, y: p.y + 0.4, z: p.z }, { x: 0, y: 1, z: 0 }, 60 * q, 13 * s); for (let i = 0; i < 34 * q; i++) { const a = rand(6.28), v = rand(1, 7) * s; this.glow.spawn(P({ ...xyz(p, 0, 0.6, 0), vx: Math.cos(a) * v, vy: rand(4, 15) * Math.sqrt(s), vz: Math.sin(a) * v, life: rand(0.9, 2.6), s0: rand(0.06, 0.16) * s, s1: 0.03, col: [6, 2.4, 0.6], col1: [1.6, 0.25, 0.03], g: 6.5, drag: 0.7, wind: 1, tile: 6, floor })); }
   }
   smoke(p, o = {}) { this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: rand(-0.3, 0.3), vy: rand(0.8, 1.8), vz: rand(-0.3, 0.3), life: rand(3, 6), s0: 0.6, s1: 4, col: [0.1, 0.1, 0.1], col1: [0.3, 0.3, 0.3], a: 0.45, wind: 1, tile: Math.random() * 4 | 0, spin: rand(-0.1, 0.1), low: true, ...o })); }
   flame(p, o = {}) { this.glow.spawn(P({ x: p.x + rand(-0.2, 0.2), y: p.y, z: p.z + rand(-0.2, 0.2), vy: rand(0.8, 2), life: rand(0.3, 0.7), s0: 0.6, s1: 0.2, col: [3, 1.2, 0.25], col1: [1, 0.15, 0.02], tile: 11, spin: rand(-0.5, 0.5), ...o })); }
   soft1(o) { this.soft.spawn(P(o)); } glow1(o) { this.glow.spawn(P(o)); }
 
-  tracer(a, b, color = 0xffc070, speed = 420, len = 5) { if (this.tr.length >= this.trMax) return; const d = new THREE.Vector3().subVectors(b, a), l = d.length(); if (l < 3) return; d.divideScalar(l); this.tr.push({ x: a.x, y: a.y, z: a.z, d, l, t: 0, sp: speed, len, c: color }); }
+  tracer(a, b, color = 0xffc070, speed = 420, len = 5) { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.hypot(x, y, z); if (l < 3) return; this.trails.add(a, x / l, y / l, z / l, l, color, speed, len * 1.5, len > 6 ? 1.5 : 1); }
+  /** A stream of light from far guns: n rounds, one after another, along nearly the same line. */
+  burst(a, b, color, n = 8, speed = 260, gap = 0.07, spread = 0.02) { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l = Math.hypot(x, y, z) || 1; for (let i = 0; i < n; i++) this.trails.add(a, x / l + rand(-spread, spread), y / l + rand(-spread, spread), z / l + rand(-spread, spread), l * rand(0.95, 1.25), color, speed, 11, 2, i * gap); }
   casing(p, right, big) { const c = this.cas.length < 50 ? {} : this.cas.shift(); Object.assign(c, { x: p.x, y: p.y, z: p.z, vx: right.x * rand(1.5, 2.6), vy: rand(1.2, 2.2), vz: right.z * rand(1.5, 2.6), t: 0, r: rand(6), w: rand(10, 30), s: big ? 1.7 : 1 }); this.cas.push(c); }
 
   update(dt, cam, heightAt) {
     this.soft.update(dt, cam, this.wind); this.glow.update(dt, cam, this.wind);
     for (const l of this.lights) { const u = l.userData; if (l.intensity > 0) { u.t += dt; l.intensity = Math.max(0, u.i * (1 - u.t / u.life)); } }
-    let n = 0; const m = this._m, v = this._v;
-    this.tr = this.tr.filter((t) => (t.t += dt * t.sp) - t.len < t.l);
-    for (const t of this.tr) { const a = Math.max(0, t.t - t.len), b = Math.min(t.l, t.t), c = (a + b) / 2; v.set(t.x + t.d.x * c, t.y + t.d.y * c, t.z + t.d.z * c); const w = 0.012 + v.distanceTo(cam) * 0.0007; this._q.setFromUnitVectors(this._z, t.d); m.compose(v, this._q, this._s.set(w, w, Math.max(0.01, b - a))); this.trMesh.setMatrixAt(n, m); this.trMesh.setColorAt(n++, this._c.set(t.c).multiplyScalar(2.2)); }
-    this.trMesh.count = n; this.trMesh.visible = n > 0; if (n) { this.trMesh.instanceMatrix.needsUpdate = true; this.trMesh.instanceColor.needsUpdate = true; }
-    n = 0; this.cas = this.cas.filter((c) => (c.t += dt) < 4);
+    this.chips.update(dt, cam, this.wind); this.trails.update(dt); let n = 0; const m = this._m, v = this._v;
+    this.cas = this.cas.filter((c) => (c.t += dt) < 4);
     for (const c of this.cas) { const f = heightAt ? heightAt(c.x, c.z) + 0.01 : -99; if (c.y > f) { c.vy -= 9.8 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.r += c.w * dt; } else { c.y = f; } this._q.setFromEuler(EU.set(c.r, c.r * 0.7, 1.5)); m.compose(v.set(c.x, c.y, c.z), this._q, this._s.setScalar(c.s)); this.casMesh.setMatrixAt(n++, m); }
     this.casMesh.count = n; this.casMesh.visible = n > 0; if (n) this.casMesh.instanceMatrix.needsUpdate = true;
   }

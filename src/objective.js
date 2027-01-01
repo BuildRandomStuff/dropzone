@@ -3,9 +3,10 @@ import { cbox, tube, merge, paint, boxUV, slab } from './geo.js';
 import { Screen, TEX } from './textures.js';
 import { Panel, FONT, makeButton } from './ui.js';
 import { V, rand, clamp, clamp01, lerp, smooth, pick } from './util.js';
+import { pbr } from './look.js';
 
 const a = V(), b = V();
-const lam = (o) => new THREE.MeshLambertMaterial(o);
+const lam = (o) => pbr(o);
 
 /** Steal the code, carry it home, type it in, survive the countdown, watch it go. Enemies try the same on you. */
 export class Objective {
