@@ -37,7 +37,7 @@ export class Net {
   }
   leave() { if (!this.role) return; const p = this.peer; this.role = null; this._clear(); setTimeout(() => p?.destroy(), 50); this._say('YOU LEFT THE SQUAD'); this.g.lobbyChanged(); }
   _lost(why) { if (!this.role) { if (this.busyT) this._fail({}); return; } this.role = null; const p = this.peer; this._clear(); p?.destroy(); this._say('DISCONNECTED'); this.g.lobbyChanged(); if (this.g.phase !== 'plane') this.g.toPlane(); this.g.say(why, 5); }
-  _clear() { for (const m of this.mates.values()) m.dispose(); this.mates.clear(); this.links.clear(); for (const c of this.calls.values()) { c.el?.remove(); c.call.close(); } this.calls.clear(); this.peer = null; this.code = ''; this.g.mode = 'coop'; this.g.side = 0; this.g.army.remote = false; this.g.plane.jumpT = 0; }
+  _clear() { for (const m of this.mates.values()) m.dispose(); this.mates.clear(); this.links.clear(); for (const c of this.calls.values()) { c.el?.remove(); c.call.close(); } this.calls.clear(); this.peer = null; this.code = ''; this.g.mode = 'coop'; this.g.side = 0; this.g.army.remote = false; }
   _look() { const d = this.g.save.d; return { j: d.jacket, g: d.gloves }; }
   sendLook() { if (this.on) this.tell('look', { name: this.name, look: this._look() }); }
 
@@ -62,10 +62,10 @@ export class Net {
   }
   _hello(m, L) {
     if (m.v !== VER) { L.ev.send({ t: 'no', why: 'REFRESH THE PAGE, NEW VERSION' }); return; } if (this.mates.size >= MAX - 1) { L.ev.send({ t: 'no', why: 'THAT PLANE IS FULL' }); return; } let pid = 1; while (this.mates.has(pid)) pid++; L.pid = pid; const g = this.g, me = { pid: 0, name: this.name, look: this._look(), peer: this.peer.id }, all = [me, ...[...this.mates.values()].map((k) => ({ pid: k.pid, name: k.name, look: k.look, peer: k.peer }))];
-    this._tx(L, { t: 'hi', f: 0, pid, code: this.code, all, test: g.test, busy: g.phase !== 'plane', ramp: g.phase === 'plane' && g.plane.rampTo ? g.plane.jumpT : 0, mc: g.matchCode, wx: g.wx }); const inn = { pid, name: String(m.name || 'Friend').slice(0, 12), look: m.look, peer: L.peer }; this._in(inn); this.tell('in', inn, false, pid); const n = [0, 0]; n[g.side]++; for (const k of this.mates.values()) if (k.pid !== pid) n[k.side]++; this.mates.get(pid).side = n[1] < n[0] ? 1 : 0; this.sendTeams();
+    this._tx(L, { t: 'hi', f: 0, pid, code: this.code, all, test: g.test, busy: g.phase !== 'plane', mc: g.matchCode, wx: g.wx }); const inn = { pid, name: String(m.name || 'Friend').slice(0, 12), look: m.look, peer: L.peer }; this._in(inn); this.tell('in', inn, false, pid); const n = [0, 0]; n[g.side]++; for (const k of this.mates.values()) if (k.pid !== pid) n[k.side]++; this.mates.get(pid).side = n[1] < n[0] ? 1 : 0; this.sendTeams(); if (g.phase === 'plane' && g.plane.rampTo) this.to(pid, 'ramp', this.orders());
   }
   on_no(m) { this._fail({}); this._say(String(m.why).slice(0, 40)); }
-  on_hi(m) { clearTimeout(this.jt); const g = this.g; if (g.phase !== 'plane') g.toPlane(); this.busyT = false; this.role = 'guest'; this.me = m.pid; this.code = m.code; for (const p of m.all) this._in(p); g.test = !!m.test; g.matchCode = m.mc; if (m.wx) g.wx = { ...m.wx, ev: cleanEv(m.wx.ev) }; this.warOn = m.busy; g.plane.reset(); const s = m.pid; g.player.place(s % 2 ? -0.55 : 0.55, 0.75, -4.4 + s * 0.8, Math.PI); g.audio.play('good', { gain: 0.6, ui: true }); this._say(''); g.lobbyChanged(); g.say('YOU ARE IN', 3, true, m.busy ? 'Your squad is already fighting. Open the ramp to drop in.' : 'Same plane, same war'); if (m.ramp > 0) g.plane.goRamp(m.ramp); }
+  on_hi(m) { clearTimeout(this.jt); const g = this.g; if (g.phase !== 'plane') g.toPlane(); this.busyT = false; this.role = 'guest'; this.me = m.pid; this.code = m.code; for (const p of m.all) this._in(p); g.test = !!m.test; g.matchCode = m.mc; if (m.wx) g.wx = { ...m.wx, ev: cleanEv(m.wx.ev) }; this.warOn = m.busy; g.plane.reset(); const s = m.pid; g.player.place(s % 2 ? -0.55 : 0.55, 0.75, -4.4 + s * 0.8, Math.PI); g.audio.play('good', { gain: 0.6, ui: true }); this._say(''); g.lobbyChanged(); g.say('YOU ARE IN', 3, true, m.busy ? 'Your squad is already fighting. Open the ramp to drop in.' : 'Same plane, same war'); }
   on_in(m) { this._in(m); } on_out(m) { const k = this.mates.get(m.pid); if (k) this.g.say(k.name + ' left', 3); this._out(m.pid); }
   on_look(m) { const k = this.mates.get(m.f); if (k) { k.name = String(m.name || k.name).slice(0, 12); k.dress(m.look); this.g.lobbyChanged(); } }
 
@@ -80,13 +80,15 @@ export class Net {
   /** In a PvP battle you only hear your own team. In the plane everyone can talk. */
   _ears() { const g = this.g, war = g.mode === 'pvp' && g.phase !== 'plane'; for (const [pid, c] of this.calls) { const m = this.mates.get(pid); if (c.el && m) c.el.muted = m.muted || (war && m.team !== g.team); } }
 
-  // ---- Jumping together ----
+  // ---- Everybody jumps when they like. The battle runs on the host's headset, so it starts when the host is down. ----
   on_test(m) { this.g.test = !!m.v; this.g.lobbyChanged(); }
   on_wx(m) { if (m.w && this.guest) this.g.setWeather({ id: String(m.w.id), fall: +m.w.fall || 0, fog: +m.w.fog || 0, bolt: +m.w.bolt || 0, wind: +m.w.wind || 0, ev: cleanEv(m.w.ev) }, false); }
   on_wev(m) { if (this.guest && this.live) this.g.weather.net(m); }
   /** The orders of a war battle, without what each headset works out for itself. */
   bt() { const b = this.g.battle; if (!b) return null; const { R, ...o } = b; void R; return o; }
-  on_rampq(m) { const g = this.g; if (!this.host) return; if (g.phase === 'plane') g.plane.toggleRamp(); else if (g.phase === 'war') this.to(m.f, 'ramp', { mc: g.matchCode, test: g.test, mp: g.plane.map, sd: g.plane.seed, bt: this.bt(), solo: 1 }); }
+  on_rampq(m) { const g = this.g; if (!this.host) return; if (g.phase === 'plane' && !g.plane.rampTo) g.plane.toggleRamp(); else if (g.phase !== 'end') this.to(m.f, 'ramp', this.orders()); }
+  /** Everything a headset needs to build the same battle. */
+  orders() { const g = this.g; return { mc: g.matchCode, test: g.test, mp: g.plane.map, sd: g.plane.seed, bt: this.bt() }; }
   on_mark(m) { if (this.mates.get(m.f)?.team === this.g.team) this.g.markT = this.g.time + 1.6; }
   on_strike(m) { if (this.host && this.live) this.g.callFire(V(+m.x || 0, 0, +m.z || 0), this.mates.get(m.f)?.team); }
   on_ace(m) { this.g.save.add(Math.min(60, +m.n || 20), 'Enemy plane shot down'); this.g.save.progress('ace'); this.g.onAir?.(); }
@@ -94,16 +96,14 @@ export class Net {
   /** The host's fighters fire: guests see and hear it. */
   air(s, at) { if (this.host) this.tell('air', { k: s.nid, p: v2(at) }, true); }
   on_air(m) { const s = this.g.stations[m.k]; if (this.live && s?.trace && !s.dead) s.trace(vec(m.p)); }
-  on_ramp(m) { const g = this.g; if (g.phase !== 'plane') return; g.matchCode = m.mc; g.test = !!m.test; if (m.mp) g.plane.setMap(String(m.mp), true); if (Number.isFinite(m.sd)) g.plane.seed = Math.abs(m.sd | 0) || 1; const bt = g.war.clean(m.bt); if (bt) g.war.begin(bt); else g.battle = null; g.plane.goRamp(m.solo ? 0 : 10); this.solo = !!m.solo; }
-  on_jump() { if (this.g.phase === 'plane') this.g._jump(); }
-  on_ready(m) { const k = this.mates.get(m.f); if (k) k.ready = true; }
+  on_ramp(m) { const g = this.g; if (g.phase !== 'plane' || g.plane.rampTo) return; g.matchCode = m.mc; g.test = !!m.test; if (m.mp) g.plane.setMap(String(m.mp), true); if (Number.isFinite(m.sd)) g.plane.seed = Math.abs(m.sd | 0) || 1; const bt = g.war.clean(m.bt); if (bt) g.war.begin(bt); else g.battle = null; g.plane.goRamp(); }
   on_land() { this.landOk = true; }
   on_fell(m) { if (this.host && this.g.phase !== 'plane' && this.g.oneLife) this.g.over(this.mates.get(m.f)?.name || 'Somebody'); }
   on_over(m) { const g = this.g; if (this.guest && g.phase !== 'plane') g.over(g.player.dead ? '' : String(m.n || 'Somebody').slice(0, 12)); }
-  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') return; if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink', 'bury', 'melt', 'star', 'ram'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
+  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') { if (g.plane.rampTo) { g.toPlane(); g.say('THE BATTLE IS OVER', 3, true, 'You were still in the plane'); } return; } if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink', 'bury', 'melt', 'star', 'ram'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
   on_say(m) { if (!this.live || (m.m !== undefined && m.k === undefined && m.m !== this.g.team)) return; this.g.say(m.a, m.s, m.b, m.c); if (m.k !== undefined) { const o = this.g.objective; o.siren = m.k; o.sirenAt = this.g.map.bases[m.m].mast; } }
-  /** Everyone still falling has their map loaded? A slow friend holds the others for a minute at most. */
-  allReady() { if (!this.on || this.solo) return true; if (this.guest) return !!this.landOk; for (const m of this.mates.values()) if (m.ph === 1 && !m.ready && this.g.fallT < 60) return false; return true; }
+  /** The host never waits. Everybody else can land once the host is over the battlefield. */
+  allReady() { return !this.guest || !!this.landOk || this.mates.get(0)?.ph === 2; }
 
   // ---- Bodies ----
   _pack() {
