@@ -105,7 +105,7 @@ export class TrenchMap {
   _crates(x, z, y, yaw, n = 3) { const st = new Site(this, x, z, yaw + this.R() * 0.6, y), R = this.R; for (let i = 0; i < n; i++) { const w = 0.55 + R() * 0.3; st.solid('wood', w, 0.36, 0.38, i ? (i % 2) * 0.8 - 0.3 : 0, 0.18 + (i > 1 ? 0.36 : 0), i % 2 ? 0.1 : 0, { tint: [0x8b9068, 0xa49678, 0x7c8260][i % 3], ry: (R() - 0.5) * 0.4 }); } }
 
   /** Concrete box with a doorway in the -Z wall. Returns the site. opts.slit cuts a firing slot opposite the door. */
-  _bunker(x, z, yaw, w, d, h, o = {}) {
+  _bunker(x, z, yaw, w, d, h, o = {}) { (this.roofs ||= []).push({ x, z, hx: w / 2, hz: d / 2, yaw, top: (o.y ?? this.height(x, z)) + h });
     const st = new Site(this, x, z, yaw), t = o.t || 0.45, c = 'concrete', dw = o.door || 1.5, dh = 2.1, dx = o.doorX || 0, X = w / 2, Z = d / 2, base = -0.4, H = h - base, ins = o.ins ? 0.9 : 1, sh = (px, py, pz) => { const q = P2.set(px, py, pz).applyMatrix4(st.inv ||= st.m.clone().invert()); return Math.abs(q.x) < X + 0.02 && Math.abs(q.z) < Z + 0.02 && q.y < h + 0.02 ? ins : 1; }, W = (ww, hh, dd, xx, yy, zz) => st.solid(c, ww, hh, dd, xx, yy, zz, { shade: sh, uv: 0.4 });
     W(w + 2 * t, 0.3, d + 2 * t, 0, -0.13, 0); W(t, H, d + 2 * t, -X - t / 2, base + H / 2, 0); W(t, H, d + 2 * t, X + t / 2, base + H / 2, 0);
     const l = X + dx - dw / 2, r = X - dx - dw / 2; W(l, H, t, -X + l / 2, base + H / 2, -Z - t / 2); W(r, H, t, X - r / 2, base + H / 2, -Z - t / 2); W(dw, h - dh, t, dx, (h + dh) / 2, -Z - t / 2);
@@ -142,7 +142,7 @@ export class TrenchMap {
     for (const [x, z] of [[14, 176], [-14, 176]]) this.vehicleSpots.push({ team, pos: mk(x, z).pt(0, 0, 0), yaw, kind: 'tank' }); this.trucks.push({ team, pos: mk(-14 * s, 176).pt(0, 0, 0), yaw }, { team, pos: mk(40, 190).pt(0, 0, 0), yaw }); const hp = mk(-72, 224); hp.solid('concrete', 11, 0.35, 11, 0, 0.0, 0); this.vehicleSpots.push({ team, pos: hp.pt(0, 0.2, 0), yaw, kind: 'heli' });
     yield {};
     // Front-line pillboxes: slit faces the enemy, a mounted gun inside
-    for (const x of [36, -34]) { const p = this._bunker(...at(x, 79), yaw + Math.PI, 4.6, 3.8, 2.5, { slit: [0.78, 1.42], ins: 0.5 }); const g = p.pt(0, 1.0, 1.3); this.mounts.push({ team, x: g.x, y: g.y, z: g.z, yaw, arc: 0.95, cover: true }); p.solid('concrete', 3.4, 0.32, 1.1, 0, 0.15, 0.9); }
+    for (const [x, pz] of this.pill || [[36, 79], [-34, 79]]) { const p = this._bunker(...at(x, pz), yaw + Math.PI, 4.6, 3.8, 2.5, { slit: [0.78, 1.42], ins: 0.5 }); const g = p.pt(0, 1.0, 1.3); this.mounts.push({ team, x: g.x, y: g.y, z: g.z, yaw, arc: 0.95, cover: true }); p.solid('concrete', 3.4, 0.32, 1.1, 0, 0.15, 0.9); }
     // Open mounted guns on the front line, and heavy ones guarding the base
     for (const i of [2, 14, 24, 30]) { const f = this.fire[team][i]; if (f) { this.mounts.push({ team, x: f.x, y: f.y + 1.02, z: f.z - s * 0.62, yaw, arc: 1.1 }); f.busy = 'mount'; } }
     for (const x of [-20, 20]) { const p = mk(x, 158); this._gunPit(p, 2.4); const g = p.pt(0, 1.05, 0); this.mounts.push({ team, x: g.x, y: g.y, z: g.z, yaw, arc: 3.2, heavy: true }); }

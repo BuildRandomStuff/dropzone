@@ -50,7 +50,7 @@ function spruce(h, seed) {
 }
 
 /** A cable from each camp to the summit. Take a handle, hold on, and it pulls you there. */
-class Lift {
+export class Lift {
   constructor(map, t, a, b) { this.map = map; this.t = t; this.a = a; this.b = b; this.d = b.clone().sub(a); this.len = this.d.length(); this.d.normalize(); this.ride = null; }
   /** How far the bar hangs under the cable: low enough to reach at both stations, short on the way. */
   hang(k) { const h = (e) => { this.at(e, p3); return Math.max(1.15, p3.y - this.map.height(p3.x, p3.z) - 0.95); }; this.h0 ??= [h(0.015), h(0.985)]; const t = this.h0; return lerp(lerp(t[0], 1.15, smooth(0.015, 0.09, k)), t[1], smooth(0.93, 0.985, k)); }

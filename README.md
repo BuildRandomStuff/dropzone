@@ -49,6 +49,19 @@ They can do the same to you. Against the computer, a gunner runs for the summit 
 
 A cable lift runs from each camp to the top. Grab the yellow bar and keep holding.
 
+## Ruined City
+
+Broken towers and burnt-out streets around a factory that builds robots. Shut it down.
+
+1. Three valves feed the reactor: the **furnace** and the **boilers** at each end of the hall, and the **gantry** up the stairs. Grab a wheel by its rim and turn it round and round until it closes. You can let go and take a new hold.
+2. When all three are yours, the core unlocks. Take its handle in the middle of the hall and lift it out.
+3. You have about 20 seconds to get out before the factory goes.
+
+Against the computer, the factory finishes its army after about 14 minutes and you lose. Closed valves slow it down. Engineers will come to open them again: stop them.
+In PvP your team must hold all three valves at the same moment.
+
+Most towers have stairs inside, and soldiers use the windows too. The fallen tower is a ramp to the factory roof. Each tall tower has a lookout deck with zip lines: grab the bar and keep holding.
+
 ## Headset controls
 
 | Do this | How |

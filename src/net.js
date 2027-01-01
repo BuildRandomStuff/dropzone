@@ -98,7 +98,7 @@ export class Net {
   on_land() { this.landOk = true; }
   on_fell(m) { if (this.host && this.g.phase !== 'plane' && this.g.oneLife) this.g.over(this.mates.get(m.f)?.name || 'Somebody'); }
   on_over(m) { const g = this.g; if (this.guest && g.phase !== 'plane') g.over(g.player.dead ? '' : String(m.n || 'Somebody').slice(0, 12)); }
-  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') return; if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink', 'bury'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
+  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') return; if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink', 'bury', 'melt'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
   on_say(m) { if (!this.live || (m.m !== undefined && m.k === undefined && m.m !== this.g.team)) return; this.g.say(m.a, m.s, m.b, m.c); if (m.k !== undefined) { const o = this.g.objective; o.siren = m.k; o.sirenAt = this.g.map.bases[m.m].mast; } }
   /** Everyone still falling has their map loaded? A slow friend holds the others for a minute at most. */
   allReady() { if (!this.on || this.solo) return true; if (this.guest) return !!this.landOk; for (const m of this.mates.values()) if (m.ph === 1 && !m.ready && this.g.fallT < 60) return false; return true; }
