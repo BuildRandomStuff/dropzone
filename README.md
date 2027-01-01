@@ -62,6 +62,24 @@ In PvP your team must hold all three valves at the same moment.
 
 Most towers have stairs inside, and soldiers use the windows too. The fallen tower is a ramp to the factory roof. Each tall tower has a lookout deck with zip lines: grab the bar and keep holding.
 
+## Blackwood (a new forest every time)
+
+Nobody has seen this forest before: the hills, the creek, the paths and the ruins are different in every match. A satellite broke up over it, and one of the four crash sites still has its core.
+
+1. Listen. The beeping gets faster and the signal on your wrist gets stronger when you come closer to the core.
+2. Pick it up. Let go and it hangs on your back. If you go down, it drops where you fell.
+3. Carry it to the command bunker in your own base and press it into the **uplink**. Twelve seconds later the strike comes down on the other base.
+
+The other side is looking too. If one of their soldiers takes the core, he runs home with it, glowing: stop him and it is yours to pick up.
+
+## Dust Base (a new desert every time)
+
+A giant crawler stands between the two camps, and the desert around it is different in every match.
+
+1. The crawler drives for the side with more people next to it. If both sides are there, it slows down or stops.
+2. Climb on deck and hold one of the **throttles** to push harder. Its guns fire at whoever is losing.
+3. Bring it to their gate. If it reaches yours, you lose.
+
 ## Headset controls
 
 | Do this | How |

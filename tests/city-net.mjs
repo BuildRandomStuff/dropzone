@@ -1,5 +1,5 @@
 // Two players in the ruined city as enemies: valves, the core, the countdown and the collapse are the same for both
-import { pair } from './net-lib.mjs'; const { a, b, pages, until, all, check, shot, end } = await pair(8192);
+import { pair } from './net-lib.mjs'; const { a, b, pages, until, all, check, shot, end } = await pair(8202);
 await a.evaluate(() => { type('CITY'); game.plane._go('create'); }); await until(a, () => game.net.host); await b.evaluate(() => { type('CITY'); game.plane._go('join'); }); await until(b, () => game.net.guest); await until(a, () => game.net.mates.size === 1); await b.waitForTimeout(300);
 await a.evaluate(() => { game.plane.setMap('city'); game.net.setMode?.('pvp'); }); check('the host\'s pick reaches everyone', await until(b, () => game.plane.map === 'city' && game.mode === 'pvp', 4000));
 await all(() => { window.fast = 2; }); await a.evaluate(() => game.plane.toggleRamp()); await Promise.all(pages.map((p) => until(p, () => game.phase === 'drop', 70000))); const z = await all(() => [game.map?.title, Math.round(game.player.head.z), game.map.world.boxes.length, game.map.nodes.length]); check('each player drops on their own side of the same city', z[0][0] === 'RUINED CITY' && z[1][0] === 'RUINED CITY' && z[0][1] > 60 && z[1][1] < -60 && z[0][2] === z[1][2] && z[0][3] === z[1][3], z);
