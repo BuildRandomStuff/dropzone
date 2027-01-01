@@ -11,7 +11,8 @@ A VR war game that runs in a headset browser. Made for Quest 3 and 3S. No instal
 3. The host picks the mode:
    - **Co-op:** everyone together against the soldiers.
    - **PvP:** green against red. Press a team name to join it. The host can turn the computer soldiers on or off.
-4. Open the ramp. After a ten second countdown everyone jumps at the same moment.
+4. The host picks the battlefield on the map board.
+5. Open the ramp. After a ten second countdown everyone jumps at the same moment.
 
 Headsets connect straight to each other. PeerJS's free public server is only used to introduce them. Some school, work and hotel networks block this.
 
@@ -22,6 +23,19 @@ For voice, press **Turn on voice chat** on the start page before you enter VR. I
 Parachute in and steal the launch code from the pinboard at the back of the enemy bunker. Carry it home, type it on the computer in your command bunker, and get clear.
 
 In PvP both teams have a code to steal. Kill the thief and touch the dropped sheet to send yours home. If they start a launch, type their code first to overrule it.
+
+## Iron Tide
+
+Two battleships in a storm, with a wrecked oil platform between them. Sink theirs before they sink yours.
+
+1. Take a charge from the green locker in your command room. Let go and it clips to your chest.
+2. Cross to their ship: over the gangways, by boat from the dock at your stern, or by air.
+3. Press the charge onto the yellow plate in their **magazine**, **engine room** or **fuel store**, then guard it for 30 seconds. Their crew will try to defuse it.
+4. Destroy all three and the ship breaks in two and goes down.
+
+They can do the same to you. If a charge is ticking on your ship, hold grip on it for about three seconds to defuse it.
+
+Fell in? Swim with your hands to a rope net, then grip the ropes and pull yourself up.
 
 ## Headset controls
 
@@ -40,7 +54,7 @@ In PvP both teams have a code to steal. Kill the thief and touch the dropped she
 
 ## Planes
 
-Go into your command bunker and touch a plane on the board next to the code computer. You start in the air, far behind your lines, and fly in. The right stick steers and the left stick sets the speed. Press B to jump out.
+Go into your command room and touch a plane on the board. You start in the air, far behind your lines, and fly in. The right stick steers and the left stick sets the speed. Press B to jump out.
 
 | Plane | What it does |
 | --- | --- |
@@ -65,6 +79,6 @@ On the keyboard in the plane, type **1942** and press CREATE. No enemy soldiers,
 
 ## Not built yet
 
-A public list of open games, and the other maps.
+A public list of open games, and four more maps: forest, ruined city, snowy mountain and desert airbase.
 
 three.js and PeerJS are included under the MIT licence.

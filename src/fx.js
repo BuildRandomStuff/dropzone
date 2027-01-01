@@ -73,6 +73,7 @@ export class FX {
   sparks(p, d, n, sp = 5, col = [4, 2, 0.6]) { for (let i = 0; i < n; i++) this.glow.spawn(P({ x: p.x, y: p.y, z: p.z, vx: d.x * sp * rand(0.3, 1) + rand(-2, 2), vy: d.y * sp * rand(0.3, 1) + rand(-1, 2.4), vz: d.z * sp * rand(0.3, 1) + rand(-2, 2), life: rand(0.12, 0.4), s0: 0.05, s1: 0.02, col, g: 9, drag: 1, tile: 7 })); }
   heatSmoke(p, h) { this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: rand(-0.05, 0.05), vy: rand(0.25, 0.6), vz: rand(-0.05, 0.05), life: rand(0.8, 1.6), s0: 0.03, s1: 0.28, col: [0.75, 0.75, 0.76], a: 0.2 * h, wind: 0.35, tile: Math.random() * 4 | 0, low: true })); }
   impact(p, n, kind) {
+    if (kind === 'water') { for (let i = 0; i < 3; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: rand(-0.4, 0.4), vy: rand(2, 4.5), vz: rand(-0.4, 0.4), life: rand(0.4, 0.8), s0: 0.12, s1: 0.7, col: [0.72, 0.78, 0.81], a: 0.6, g: 8, tile: Math.random() * 4 | 0, low: true })); return; }
     const dirt = kind === 'dirt' || kind === 'bag', c = dirt ? [0.27, 0.21, 0.15] : kind === 'wood' ? [0.4, 0.31, 0.2] : [0.5, 0.49, 0.47];
     for (let i = 0; i < 2; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: n.x * rand(0.6, 2.2) + rand(-0.4, 0.4), vy: n.y * rand(0.6, 2.2) + rand(0, 0.7), vz: n.z * rand(0.6, 2.2) + rand(-0.4, 0.4), life: rand(0.35, 0.9), s0: 0.06, s1: 0.5, col: c, a: 0.55, drag: 3, g: 0.6, tile: Math.random() * 4 | 0, low: true }));
     for (let i = 0; i < 3; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: n.x * 3 + rand(-1.5, 1.5), vy: n.y * 3 + rand(0.5, 2), vz: n.z * 3 + rand(-1.5, 1.5), life: 0.5, s0: 0.03, s1: 0.02, col: c.map((v) => v * 0.7), g: 9.8, tile: 8, in: 0, low: true }));
@@ -81,6 +82,11 @@ export class FX {
   }
   blood(p, d) { for (let i = 0; i < 4; i++) this.soft.spawn(P({ x: p.x, y: p.y, z: p.z, vx: d.x * rand(0.5, 2) + rand(-0.5, 0.5), vy: d.y + rand(-0.1, 0.9), vz: d.z * rand(0.5, 2) + rand(-0.5, 0.5), life: rand(0.25, 0.55), s0: 0.05, s1: 0.32, col: [0.42, 0.02, 0.02], a: 0.6, drag: 4, g: 2, tile: Math.random() * 4 | 0 })); }
 
+  /** A shell in the sea: a tall white column that hangs, then falls back. */
+  splash(p, size = 1) {
+    const q = this.density, s = size; for (let i = 0; i < 9 * q; i++) { const a = rand(6.28), r = rand(0, 1.6) * s, k = Math.random(); this.soft.spawn(P({ x: p.x + Math.cos(a) * r, y: 0.3, z: p.z + Math.sin(a) * r, vx: Math.cos(a) * rand(0.3, 1.6) * s, vy: (6 + 17 * k) * Math.sqrt(s), vz: Math.sin(a) * rand(0.3, 1.6) * s, life: rand(1.5, 2.9), s0: 1.1 * s, s1: rand(3, 5.5) * s, col: [0.7, 0.76, 0.79], col1: [0.56, 0.62, 0.66], a: 0.75, drag: 0.6, g: 8, tile: 12 + (Math.random() * 2 | 0), spin: rand(-0.2, 0.2), in: 0.03 })); }
+    for (let i = 0; i < 8 * q; i++) { const a = rand(6.28); this.soft.spawn(P({ x: p.x, y: 0.4, z: p.z, vx: Math.cos(a) * rand(3, 8) * s, vy: rand(0.4, 2), vz: Math.sin(a) * rand(3, 8) * s, life: rand(1.2, 2.4), s0: 1 * s, s1: 4.5 * s, col: [0.66, 0.72, 0.75], a: 0.45, drag: 2.2, tile: Math.random() * 4 | 0, low: true })); }
+  }
   explosion(p, size = 1, floor) {
     const q = this.density, s = size;
     this.light(p.x, p.y + 1.4 * s, p.z, 0xff9340, 260 * s * s, 0.45, 30 + 26 * s);

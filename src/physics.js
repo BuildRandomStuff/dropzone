@@ -169,7 +169,7 @@ export class World {
     }
     if (ground) {
       this.groundNormal(o.x + dir.x * best, o.z + dir.z * best, RAY.normal);
-      RAY.dist = best; RAY.kind = 'dirt'; RAY.box = null; return RAY;
+      RAY.dist = best; RAY.kind = this.groundKind || 'dirt'; RAY.box = null; return RAY;
     }
     if (!bb) return null;
     RAY.dist = best; RAY.normal.set(nx, ny, nz); RAY.kind = bb.kind; RAY.box = bb; return RAY;

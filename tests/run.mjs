@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 // Longest first, four at a time. Name some tests to run only those: npm test -- pvp online
-const ALL = ['pvp', 'online', 'xr-nuke', 'xr-planes', 'xr-mission', 'xr-plane', 'xr-world', 'xr-hands', 'xr-loadout', 'xr-stick'], pick = process.argv.slice(2), T = pick.length ? pick : ALL; let bad = 0;
+const ALL = ['pvp', 'ship-net', 'online', 'xr-ship', 'xr-fleet', 'xr-nuke', 'xr-planes', 'xr-mission', 'xr-plane', 'xr-world', 'xr-hands', 'xr-loadout', 'xr-stick'], pick = process.argv.slice(2), T = pick.length ? pick : ALL; let bad = 0;
 const one = (t) => new Promise((ok) => { let o = ''; const t0 = Date.now(), p = spawn(process.execPath, [fileURLToPath(new URL(t + '.mjs', import.meta.url))]); p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (o += d)); const k = setTimeout(() => { o += 'FAIL  timed out\n'; p.kill(); }, 150000); p.on('close', (c) => { clearTimeout(k); if (c !== 0) bad++; console.log(`\n== ${t} (${Math.round((Date.now() - t0) / 1000)} s)\n${o.trimEnd()}`); ok(); }); });
 const queue = [...T]; await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await one(queue.shift()); })); console.log(bad ? `\n${bad} of ${T.length} tests failed` : `\nAll ${T.length} tests passed`); process.exit(bad ? 1 : 0);
