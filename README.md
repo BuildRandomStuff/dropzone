@@ -4,6 +4,10 @@ A VR war game that runs in a headset browser. Made for Quest 3 and 3S. No instal
 
 **Play:** https://buildrandomstuff.github.io/dropzone/ (needs GitHub Pages turned on: Settings, Pages, Deploy from a branch, `main`, `/ (root)`)
 
+## Boot camp
+
+Your first visit starts in boot camp. A sergeant and a board take you through 23 short lessons: moving, guns, grenades, cover, trucks, tanks, helicopters and planes. Each one is finished by doing it, and any of them can be skipped. To play it again, press **BOOT CAMP** on the map board in the plane.
+
 ## Play with friends
 
 1. On the board by the front of the plane, type any code of 3 to 8 letters or numbers and press **CREATE**.
@@ -129,6 +133,8 @@ Go into your command room and touch a plane on the board. You start in the air, 
 
 Enemy fighters are always up. They chase your planes and dive on you. Bombers come over the trenches in threes. Anything that flies can be shot down.
 
+Planes and helicopters carry limited fuel, rounds, missiles and bombs. When you run out, jump and let the plane crash on the field. The ground crew then needs a while to get the next one ready. A helicopter that lands on its own pad is filled up again.
+
 ## Getting hit
 
 - **In the arm:** it may be blown off. You cannot use that hand, and your health stops coming back until you respawn.
@@ -140,6 +146,8 @@ Enemy fighters are always up. They chase your planes and dive on you. Bombers co
 Soldiers fight like people: they duck when shots pass close, reload, cover each other, throw grenades at anyone who camps, and go looking for you. Enemy robots fight beside them: iron troopers, shielded Bulwarks, exploding Ticks and flying Gnats.
 
 Each army has a commander behind the lines, easy to spot by the flag on his back. He sends platoons that march in formation, go round your side and charge together. You get a warning when one is coming. Kill the commander and his platoon falls apart, until another officer takes over.
+
+Raise an empty hand to your brow to salute (N on a keyboard). The men near you answer. Soldiers on both sides salute their commander before they march, and a calm enemy may salute you back and hold his fire for a moment.
 
 Every so often something extra happens: a supply drop, ground to hold, an enemy ace to shoot down, an officer to hunt, or a charge to stop. Each one pays coins.
 
@@ -165,6 +173,6 @@ On the keyboard in the plane, type **1942** and press CREATE. No enemy soldiers,
 
 ## Not built yet
 
-A public list of open games, and three more maps: forest, ruined city and desert airbase.
+A public list of open games.
 
 three.js and PeerJS are included under the MIT licence.

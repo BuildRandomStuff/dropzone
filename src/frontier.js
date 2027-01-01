@@ -178,7 +178,7 @@ export class Crawler extends Mission {
     this._arms(dt, war); if (this.stage === 'ram') this._cinema(dt); this.cloud.update(dt);
   }
   /** Anybody standing on deck goes where the machine goes. */
-  _ride(move) { const P = this.g.player, R = this.root; this.inv.copy(R.matrixWorld).invert(); a.copy(P.head).applyMatrix4(this.inv); const on = P.mode === 'ground' && !P.dead && Math.abs(a.x) < 2.9 && Math.abs(a.z) < 5 && a.y > 2.7 && a.y < 7; this.aboard = on; move(); if (!on) return; a.applyMatrix4(R.matrixWorld).sub(P.head); if (a.lengthSq() < 0.25) { P.rig.position.add(a); P._sync(); } }
+  _ride(move) { const P = this.g.player, R = this.root, r = (this.rv ||= V()); /* its own vector: move() uses the shared ones */ this.inv.copy(R.matrixWorld).invert(); r.copy(P.head).applyMatrix4(this.inv); const on = P.mode === 'ground' && !P.dead && Math.abs(r.x) < 2.9 && Math.abs(r.z) < 5 && r.y > 2.7 && r.y < 7; this.aboard = on; move(); if (!on) return; r.applyMatrix4(R.matrixWorld).sub(P.head); if (r.lengthSq() < 0.25) { P.rig.position.add(r); /* hands resting on the deck ride along too */ for (const h of P.hands) { h.last.add(r); h.pos.add(r); h.prev.add(r); } P._sync(); } }
   /** Soldiers step aside instead of walking through steel. */
   _shoo() { for (const s of this.g.army.list) { if (s.dead || s.ride || s.K?.flies) continue; a.copy(s.pos).applyMatrix4(this.inv); if (Math.abs(a.x) < 3.1 && Math.abs(a.z) < 6.3 && a.y < 2.4 && a.y > -2) { a.x = Math.abs(a.x) < 0.05 ? 3.1 : Math.sign(a.x) * 3.1; a.applyMatrix4(this.root.matrixWorld); s.pos.x = a.x; s.pos.z = a.z; } } }
   /** Its guns work for whoever is driving. */
