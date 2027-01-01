@@ -23,7 +23,7 @@ const SIGNS = ['GREEN FLEET', 'RED FLEET', 'COMMAND', 'ENGINE ROOM', 'MAGAZINE',
 
 export class ShipMap extends TrenchMap {
   constructor(scene, quality) {
-    super(scene, quality); this.title = 'IRON TIDE'; this.kind = 'ship'; this.sea = 0; this.dropZ = 106; this.wrecks = []; this.boats = []; this.nets = []; this.mid = []; this.deco = [];
+    super(scene, quality); this.title = 'IRON TIDE'; this.orders = ['Take charges from your ship and sink theirs', 'Sink their ship, guard yours']; this.raids = false; this.kind = 'ship'; this.sea = 0; this.dropZ = 106; this.wrecks = []; this.boats = []; this.nets = []; this.mid = []; this.deco = [];
     const none = { d: 99, half: 0, depth: 0, seg: null }, nop = () => {}; this.terrain = { height: (x, z) => Math.max(0, deckish(x, z)), base: (x, z) => Math.max(0, deckish(x, z)), trench: () => none, protect: nop, crater: nop, _dig: nop, _refresh: nop, lod: nop, chunks: [], segs: [], group: new THREE.Group() };
     this.world.heightFn = shipAt; this.world.maxH = 9.6; this.world.groundKind = 'wood'; this.metal(this.mats);
   }

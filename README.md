@@ -10,8 +10,8 @@ A VR war game that runs in a headset browser. Made for Quest 3 and 3S. No instal
 2. Friends open the same link, type the same code and press **JOIN**. They appear in the plane with you. Up to 6 players.
 3. The host picks the mode:
    - **Co-op:** everyone together against the soldiers.
-   - **PvP:** green against red. Press a team name to join it. The host can turn the computer soldiers on or off.
-4. The host picks the battlefield on the map board.
+   - **PvP:** green against red. Press a team name to join it. The host chooses whether computer soldiers fight too, on the map board.
+4. The host picks the battlefield and the difficulty (easy, medium or hard) on the map board.
 5. Open the ramp. After a ten second countdown everyone jumps at the same moment.
 
 Headsets connect straight to each other. PeerJS's free public server is only used to introduce them. Some school, work and hotel networks block this.
@@ -48,9 +48,11 @@ Fell in? Swim with your hands to a rope net, then grip the ropes and pull yourse
 | Reload | Grab a magazine from your left hip, knock the old one out with it, push it in, pull the charging handle |
 | Knife | Left side of your chest |
 | Grenade | Y, lift it to your mouth, trigger to pull the pin, squeeze grip, throw |
-| Parachute | Grab your chest strap or press A |
-| Vehicles | Grab the levers. B gets you out |
-| Health, coins, settings | Turn your left wrist toward your face |
+| Parachute | Grab your chest strap or press A. Look at the ground where you want to land and it takes you there |
+| Cut your parachute | Swing your knife above your head. You have one spare |
+| Tanks, boats, helicopters | Grab the levers. B gets you out |
+| Trucks | Grab the steering wheel and turn it. Right trigger drives, left trigger brakes and backs up, X is the horn. Soldiers near you climb in the back |
+| Health, coins, settings | Raise your left hand and look at it, or press X |
 
 ## Planes
 
@@ -63,9 +65,11 @@ Go into your command room and touch a plane on the board. You start in the air, 
 | Owl | Marks enemies for your team, calls in shells, has a machine gun |
 | Manta | Stealth bomber that flak cannot see |
 
+Enemy fighters are always up. They chase your planes and dive on you. Bombers come over the trenches in threes. Anything that flies can be shot down.
+
 ## Weather and looks
 
-The board in the middle of the plane has seven kinds of weather, sliders for rain, fog, lightning and wind, and picture filters. They are on your wrist tablet during a battle too. The host sets the weather for everyone. Picture settings are only yours.
+The board in the middle of the plane has eight kinds of weather, with a thunderstorm by day and one by night, sliders for rain, fog, lightning and wind, and picture filters. They are on your wrist tablet during a battle too. The host sets the weather for everyone. Picture settings are only yours.
 
 ## Solo test mode
 

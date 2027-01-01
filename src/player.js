@@ -68,7 +68,7 @@ export class Player {
   }
   _bounds() { const b = this.bounds, dx = clamp(this.head.x, -b.x, b.x) - this.head.x, dz = clamp(this.head.z, -b.z, b.z) - this.head.z; if (dx || dz) { this.rig.position.x += dx; this.rig.position.z += dz; if (dx) this.vel.x = 0; if (dz) this.vel.z = 0; this._sync(); } }
 
-  damage(n, o = {}) { if (this.dead || this.god) return; this.hp -= n; this.regen = 7; this.hurt = Math.min(1, this.hurt + n / 60 + 0.15); this.input.buzz(0, 0.7, 80); this.input.buzz(1, 0.7, 80); this.audio.play('flesh', { gain: 0.8 }); if (this.hp <= 0) { this.hp = 0; this.last = o; this.dead = true; this.onDeath?.(o); } }
+  damage(n, o = {}) { if (this.dead || this.god) return; if (this.armour?.()) n *= 0.5; this.hp -= n; this.regen = 7; this.hurt = Math.min(1, this.hurt + n / 60 + 0.15); this.input.buzz(0, 0.7, 80); this.input.buzz(1, 0.7, 80); this.audio.play('flesh', { gain: 0.8 }); if (this.hp <= 0) { this.hp = 0; this.last = o; this.dead = true; this.onDeath?.(o); } }
   heal() { this.hp = 100; this.dead = false; this.hurt = 0; this.daze = 0; }
   fadeOut(col = 0, rate = 3) { this.fadeCol = col; this.fadeTo = 1; this.fadeRate = rate; }
   fadeIn(rate = 1.6) { this.fadeTo = 0; this.fadeRate = rate; }

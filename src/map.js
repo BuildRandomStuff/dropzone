@@ -40,7 +40,7 @@ const TEAM = [{ s: 1, cloth: 0x59603f, sign: 'ALLIED' }, { s: -1, cloth: 0x5b3b3
 export class TrenchMap {
   constructor(scene, quality) {
     this.scene = scene; this.quality = quality; this.group = new THREE.Group(); this.terrain = new Terrain(11); this.world = new World(this.terrain.height); this.world.maxH = 24; this.batch = new Batcher(64); this.mats = worldMaterials(); this.R = rng(99);
-    this.fire = [[], []]; this.nodes = []; this.links = []; this.guns = []; this.howitzers = []; this.doors = []; this.mounts = []; this.lamps = []; this.cover = []; this.bases = [{}, {}]; this.vehicleSpots = []; this.enemyBaseMeshes = []; this.fires = []; this.glows = [];
+    this.fire = [[], []]; this.nodes = []; this.links = []; this.guns = []; this.howitzers = []; this.doors = []; this.mounts = []; this.lamps = []; this.cover = []; this.bases = [{}, {}]; this.vehicleSpots = []; this.enemyBaseMeshes = []; this.fires = []; this.glows = []; this.trucks = [];
   }
   get height() { return this.terrain.height; }
   /** The part of the map that gets worked-out light. */
@@ -136,7 +136,7 @@ export class TrenchMap {
     for (const x of [-102, 98]) this._tower(mk(x, 200)); const ms = mk(-14, 236); ms.solid('metal', 0.5, 17, 0.5, 0, 8.5, 0, { tint: 0x64605a, uv: 1.4 }); for (let i = 1; i < 5; i++) ms.solid('metal', 2.4 - i * 0.35, 0.09, 0.09, 0, 4 + i * 3, 0, { tint: 0x64605a, ghost: true }); b.mast = ms.pt(0, 17.3, 0); ms.geo(new THREE.SphereGeometry(0.18, 8, 6), 'lamp', 0, 17.2, 0);
     for (const [x, z] of [[-96, 226], [-88, 236], [92, 226], [100, 238], [40, 238]]) this._tent(mk(x, z, R() * 0.4), TEAM[team].cloth);
     for (let i = 0; i < 9; i++) { const x = lerp(-60, 60, R()), z = 232 + R() * 8; this._barrels(mk(x, z)); }
-    for (const [x, z] of [[14, 176], [-14, 176]]) this.vehicleSpots.push({ team, pos: mk(x, z).pt(0, 0, 0), yaw, kind: 'tank' }); const hp = mk(-72, 224); hp.solid('concrete', 11, 0.35, 11, 0, 0.0, 0); this.vehicleSpots.push({ team, pos: hp.pt(0, 0.2, 0), yaw, kind: 'heli' });
+    for (const [x, z] of [[14, 176], [-14, 176]]) this.vehicleSpots.push({ team, pos: mk(x, z).pt(0, 0, 0), yaw, kind: 'tank' }); this.trucks.push({ team, pos: mk(-14 * s, 176).pt(0, 0, 0), yaw }, { team, pos: mk(40, 190).pt(0, 0, 0), yaw }); const hp = mk(-72, 224); hp.solid('concrete', 11, 0.35, 11, 0, 0.0, 0); this.vehicleSpots.push({ team, pos: hp.pt(0, 0.2, 0), yaw, kind: 'heli' });
     yield {};
     // Front-line pillboxes: slit faces the enemy, a mounted gun inside
     for (const x of [36, -34]) { const p = this._bunker(...at(x, 79), yaw + Math.PI, 4.6, 3.8, 2.5, { slit: [0.78, 1.42], ins: 0.5 }); const g = p.pt(0, 1.0, 1.3); this.mounts.push({ team, x: g.x, y: g.y, z: g.z, yaw, arc: 0.95, cover: true }); p.solid('concrete', 3.4, 0.32, 1.1, 0, 0.15, 0.9); }

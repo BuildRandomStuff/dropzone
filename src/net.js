@@ -5,7 +5,7 @@ import { V } from './util.js';
 
 // Friends connect straight to each other. The player who makes the code runs the battle for everyone.
 // PeerJS's free public server is used only to introduce the two headsets to each other.
-const PRE = 'dropzone-v2-', VER = 3, MAX = 6;
+const PRE = 'dropzone-v2-', VER = 5, MAX = 6;
 export const TEAMS = [{ name: 'GREEN TEAM', col: '#9fe0a6' }, { name: 'RED TEAM', col: '#ff8a6a' }];
 export const cleanCode = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 const NAMES = ['Viper', 'Moose', 'Ghost', 'Rocket', 'Badger', 'Falcon', 'Tank', 'Comet', 'Bishop', 'Wolf', 'Ember', 'Rhino'];
@@ -72,9 +72,9 @@ export class Net {
   /** The host picks the mode. Everyone picks a side, and the host keeps the official list. */
   setMode(mode, bots = this.g.bots) { const g = this.g; if (this.guest) { g.say('The host picks the mode'); return; } if (!this.host || g.plane.rampTo) return; g.mode = mode === 'pvp' ? 'pvp' : 'coop'; g.bots = !!bots; if (mode === 'pvp') g.test = false; this.sendTeams(); g.audio.play('good', { gain: 0.5, ui: true }); }
   pick(side) { const g = this.g; if (!this.role || g.plane.rampTo) return; if (this.guest) this.tell('side', { v: side }); else { g.side = side ? 1 : 0; this.sendTeams(); } g.audio.play('button', { gain: 0.6, ui: true }); }
-  sendTeams() { if (!this.host) return; const g = this.g; this.tell('teams', { m: g.mode, b: g.bots, x: g.test, mp: g.plane.map, l: [[0, g.side], ...[...this.mates.values()].map((k) => [k.pid, k.side])] }); this._dress(); }
+  sendTeams() { if (!this.host) return; const g = this.g; this.tell('teams', { m: g.mode, b: g.bots, x: g.test, mp: g.plane.map, df: g.diff, l: [[0, g.side], ...[...this.mates.values()].map((k) => [k.pid, k.side])] }); this._dress(); }
   on_side(m) { const k = this.mates.get(m.f); if (!this.host || !k || k.ph !== 0 || (this.g.phase === 'plane' && this.g.plane.rampTo)) return; k.side = m.v ? 1 : 0; this.sendTeams(); }
-  on_teams(m) { const g = this.g; if (!this.guest) return; g.mode = m.m === 'pvp' ? 'pvp' : 'coop'; g.bots = !!m.b; g.test = !!m.x; if (m.mp && !g.plane.rampTo) g.plane.setMap(String(m.mp), true); for (const [pid, s] of m.l) if (pid === this.me) g.side = s ? 1 : 0; else { const k = this.mates.get(pid); if (k) k.side = s ? 1 : 0; } this._dress(); }
+  on_teams(m) { const g = this.g; if (!this.guest) return; g.mode = m.m === 'pvp' ? 'pvp' : 'coop'; g.bots = !!m.b; g.test = !!m.x; g.hostDiff = String(m.df || 'normal'); if (m.mp && !g.plane.rampTo) g.plane.setMap(String(m.mp), true); for (const [pid, s] of m.l) if (pid === this.me) g.side = s ? 1 : 0; else { const k = this.mates.get(pid); if (k) k.side = s ? 1 : 0; } this._dress(); }
   _dress() { for (const k of this.mates.values()) k.dress(k.look); this.g.lobbyChanged(); }
   /** In a PvP battle you only hear your own team. In the plane everyone can talk. */
   _ears() { const g = this.g, war = g.mode === 'pvp' && g.phase !== 'plane'; for (const [pid, c] of this.calls) { const m = this.mates.get(pid); if (c.el && m) c.el.muted = m.muted || (war && m.team !== g.team); } }
@@ -85,12 +85,16 @@ export class Net {
   on_rampq(m) { const g = this.g; if (!this.host) return; if (g.phase === 'plane') g.plane.toggleRamp(); else if (g.phase === 'war') this.to(m.f, 'ramp', { mc: g.matchCode, test: g.test, mp: g.plane.map, solo: 1 }); }
   on_mark(m) { if (this.mates.get(m.f)?.team === this.g.team) this.g.markT = this.g.time + 1.6; }
   on_strike(m) { if (this.host && this.live) this.g.callFire(V(+m.x || 0, 0, +m.z || 0), this.mates.get(m.f)?.team); }
-  on_ace() { this.g.save.add(20, 'Enemy plane shot down'); }
+  on_ace(m) { this.g.save.add(Math.min(60, +m.n || 20), 'Enemy plane shot down'); this.g.save.progress('ace'); this.g.onAir?.(); }
+  on_dive(m) { if (this.live) this.g.stations[m.k]?.warn?.(); }
+  /** The host's fighters fire: guests see and hear it. */
+  air(s, at) { if (this.host) this.tell('air', { k: s.nid, p: v2(at) }, true); }
+  on_air(m) { const s = this.g.stations[m.k]; if (this.live && s?.trace && !s.dead) s.trace(vec(m.p)); }
   on_ramp(m) { const g = this.g; if (g.phase !== 'plane') return; g.matchCode = m.mc; g.test = !!m.test; if (m.mp) g.plane.setMap(String(m.mp), true); g.plane.goRamp(m.solo ? 0 : 10); this.solo = !!m.solo; }
   on_jump() { if (this.g.phase === 'plane') this.g._jump(); }
   on_ready(m) { const k = this.mates.get(m.f); if (k) k.ready = true; }
   on_land() { this.landOk = true; }
-  on_home() { if (this.g.phase !== 'plane') this.g.toPlane(); }
+  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') return; if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
   on_say(m) { if (!this.live) return; this.g.say(m.a, m.s, m.b, m.c); if (m.k !== undefined) { const o = this.g.objective; o.siren = m.k; o.sirenAt = this.g.map.bases[m.m].mast; } }
   /** Everyone still falling has their map loaded? A slow friend holds the others for a minute at most. */
   allReady() { if (!this.on || this.solo) return true; if (this.guest) return !!this.landOk; for (const m of this.mates.values()) if (m.ph === 1 && !m.ready && this.g.fallT < 60) return false; return true; }
@@ -135,6 +139,8 @@ export class Net {
   // ---- Mission ----
   on_ob(m) { const k = this.mates.get(m.f); if (this.host && this.live && k) this.g.objective.net?.(m, k.team); }
   on_o(m) { if (this.guest && this.live) this.g.objective.apply(m); }
+  on_ev(m) { if (this.live && this.guest) this.g.events.net(m); }
+  on_raid(m) { if (this.host && this.live) this.g.events.raid(this.mates.get(m.f)?.team ?? 0); }
   on_stage(m) { if (this.live) this.g.objective.netStage(m.s, m.w); }
   on_take(m) { if (this.live) this.g.objective.netTake(m.f); }
   on_drop(m) { if (this.live) this.g.objective.lostCarrier(m.f, vec(m.p)); }
@@ -144,7 +150,7 @@ export class Net {
   update(dt) {
     if (!this.role) return; const g = this.g; if ((this.et = (this.et || 0) - dt) < 0) { this.et = 0.5; this._ears(); } for (const m of this.mates.values()) m.update(dt); this.tp += dt; this.ta += dt; this.to_ += dt; this.tv += dt;
     if (this.tp > 0.05) { this.tp = 0; const s = this._pack(); if (this.host) this.tell('ps', { l: [[0, s], ...[...this.mates.values()].filter((m) => m.raw).map((m) => [m.pid, m.raw])] }, true); else this.tell('p', { s }, true); }
-    if (!this.live) return; if (this.tv > 0.066) { this.tv = 0; this.full = (this.full || 0) + 1; const l = []; g.stations.forEach((s, k) => { if (s.gone) return; const mine = !this.remote(s); if (s.air && !s.act) return; if (this.host ? s.owner != null || s.team === 1 && s.hp || this.full % 24 === 0 : mine) l.push([k, s.pack()]); }); if (l.length) this.tell('v', { l }, true); }
+    if (!this.live) return; if (this.tv > 0.066) { this.tv = 0; this.full = (this.full || 0) + 1; const l = []; g.stations.forEach((s, k) => { if (s.gone || s.quiet) return; const mine = !this.remote(s); if (s.air && !s.act) return; if (this.host ? s.owner != null || s.auto || s.team === 1 && s.hp || this.full % 24 === 0 : mine) l.push([k, s.pack()]); }); if (l.length) this.tell('v', { l }, true); }
     if (!this.host) return; if (this.ta > 0.1) { this.ta = 0; this.tell('a', { l: g.army.snap() }, true); } if (this.shots.length) { this.tell('sho', { l: this.shots.splice(0, 12) }, true); this.shots.length = 0; } if (this.to_ > 0.4) { this.to_ = 0; this.tell('o', g.objective.pack()); }
   }
 
