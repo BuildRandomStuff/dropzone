@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { merge } from './geo.js';
 import { sculpted, squaddie, PAT } from './models.js';
-import { gunGeo, gunMaterial } from './guns.js';
+import { gunGeo, gunMat } from './guns.js';
 import { tmpBoxes } from './physics.js';
 import { V, clamp, rand, pick, gauss, damp, angDiff, lerp } from './util.js';
 
@@ -12,7 +12,7 @@ export const LOOKS = [{ cloth: 0x575e3e, gear: 0x33372a, helmet: 0x4a5237, skin:
 /** Draws every soldier with a handful of instanced calls. */
 class SoldierMesh {
   constructor(parent, max) {
-    this.max = max; this.eye = V(); this.sets = LOOKS.map((L, t) => { const id = t ? 'them' : 'us', mat = sculpted(id, { vertexColors: true }, PAT[id]), gun = merge([gunGeo(L.gun).all, gunGeo(L.gun).allSkin].map((g) => g.clone())), gm = gunMaterial(); return [0, 1].map((far) => { const n = far ? max : Math.min(max, NEAR), mk = (g, mm, k = 1) => { const x = new THREE.InstancedMesh(g, mm, n * k); x.castShadow = true; x.receiveShadow = true; x.frustumCulled = false; x.count = 0; parent.add(x); return x; }, G = squaddie(id, L.cloth, !!far); return { n: 0, max: n, torso: mk(G.torso, mat), head: mk(G.head, mat), up: mk(G.up, mat, 2), lo: mk(G.lo, mat, 2), gun: mk(gun, gm) }; }); });
+    this.max = max; this.eye = V(); this.sets = LOOKS.map((L, t) => { const id = t ? 'them' : 'us', mat = sculpted(id, { vertexColors: true }, PAT[id]), gun = merge([gunGeo(L.gun).all, gunGeo(L.gun).allSkin].map((g) => g.clone())), gm = gunMat(L.gun); return [0, 1].map((far) => { const n = far ? max : Math.min(max, NEAR), mk = (g, mm, k = 1) => { const x = new THREE.InstancedMesh(g, mm, n * k); x.castShadow = true; x.receiveShadow = true; x.frustumCulled = false; x.count = 0; parent.add(x); return x; }, G = squaddie(id, L.cloth, !!far); return { n: 0, max: n, torso: mk(G.torso, mat), head: mk(G.head, mat), up: mk(G.up, mat, 2), lo: mk(G.lo, mat, 2), gun: mk(gun, gm) }; }); });
   }
   begin(eye) { if (eye) this.eye.copy(eye); for (const p of this.sets) for (const s of p) s.n = 0; }
   put(o) { const e = o.mt.elements, E = this.eye, d = (e[12] - E.x) ** 2 + (e[13] - E.y) ** 2 + (e[14] - E.z) ** 2, p = this.sets[o.team], s = d < (o.close ? 400 : 289) && p[0].n < p[0].max ? p[0] : p[1], i = s.n; o.close = s === p[0]; if (i >= s.max) return; s.n++; s.torso.setMatrixAt(i, o.mt); s.head.setMatrixAt(i, o.mh); for (let k = 0; k < 2; k++) { s.up.setMatrixAt(i * 2 + k, o.mu[k]); s.lo.setMatrixAt(i * 2 + k, o.ml[k]); } s.gun.setMatrixAt(i, o.mg); }

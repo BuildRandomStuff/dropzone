@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { cbox, tube, merge, paint, boxUV } from './geo.js';
 import { TEX, Screen, pattern } from './textures.js';
 import { World } from './physics.js';
-import { GUN_IDS, GUNS, displayGun, skinMaterial, gunGeo } from './guns.js';
+import { GUN_IDS, GUNS, displayGun, gunMat, gunGeo } from './guns.js';
 import { Panel, makeButton, FONT, INK, DIM, AMB } from './ui.js';
 import { SHOP } from './save.js';
 import { MOODS, WEATHER, weatherOf } from './sky.js';
@@ -24,7 +24,7 @@ export class GunRack {
       const r = Math.floor(i / per), n = Math.min(per, ids.length - r * per), k = i % per, slot = w / per, G = gunGeo(id), len = G.box.max.z - G.box.min.z, x = -w / 2 + (k + 0.5) * (w / n), y = y0 + (rows - 1 - r) * dy, o = displayGun(id, g.save.skinFor(id)), sc = Math.min(1, slot * 0.94 / len), cz = (G.box.max.z + G.box.min.z) / 2, cy = (G.box.max.y + G.box.min.y) / 2; o.scale.setScalar(sc); const L = new THREE.Matrix4().makeRotationY(Math.PI / 2); L.setPosition(x - cz * sc, y - cy * sc, 0); L.premultiply(m); L.decompose(o.position, o.quaternion, a); parent.add(o); o.updateMatrixWorld(true); const at = V(0, 0, 0).applyMatrix4(o.matrixWorld), mid = V(0, cy, cz).applyMatrix4(o.matrixWorld); this.items.push({ id, o }); const take = (i) => { g.weapons.take(id, i); if (GUNS[id].reserve) { const gun = Object.values(g.weapons.slots).find((s) => s?.id === id); gun.reserve = GUNS[id].reserve; } g.say(GUNS[id].name, 1.6, false, GUNS[id].type + (GUNS[id].reserve ? `, ${GUNS[id].reserve} spare` : ', free, unlimited ammo')); }; for (const p of [at, mid]) g.grabs.push({ rack: this, r: 1, label: 'Take ' + GUNS[id].name, at: (v) => v.copy(p), grab: take, use: () => { g.weapons.drop(1); take(1); } });
     }); void inv;
   }
-  refresh() { for (const it of this.items) it.o.traverse((m) => { if (m.userData.skin) m.material = skinMaterial(this.g.save.skinFor(it.id)); }); }
+  refresh() { for (const it of this.items) it.o.traverse((m) => { if (m.userData.skin) m.material = gunMat(m.userData.skin, this.g.save.skinFor(it.id)); }); }
 }
 
 /** The plane is the lobby: pick a map, dress, take a gun, open the ramp, jump. */

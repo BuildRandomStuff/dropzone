@@ -4,7 +4,7 @@ import { V, clamp } from './util.js';
 import { pbr } from './look.js';
 
 // Sculpted models, made by the scripts in art/ and stored in models/. Everything else in the game is still built in code.
-const AT = new URL('../models/', import.meta.url), SETS = ['hand', 'us', 'them'];
+const AT = new URL('../models/', import.meta.url), SETS = ['hand', 'us', 'them', 'guns1', 'guns2'];
 export const MODELS = {};
 const again = async (f) => { for (let k = 0; ; k++) { try { return await f(); } catch (e) { if (k > 2) throw e; await new Promise((r) => setTimeout(r, 400 * (k + 1))); } } };
 
@@ -21,15 +21,17 @@ const picture = (file, srgb) => again(() => new THREE.TextureLoader().loadAsync(
 
 export async function loadModels(step = () => {}) { let n = 0; const all = SETS.length * 3, tick = (p) => p.then((v) => { step('Models', ++n / all); return v; }); await Promise.all(SETS.map(async (id) => { const [geo, detail, tint] = await Promise.all([tick(shapes(id + '.bin')), tick(picture(id + '.webp')), tick(picture(id + '-c.webp', true))]); MODELS[id] = { geo, detail, tint }; })); }
 
-/** Cloth or metal for a sculpted model: one picture bends the light and darkens the cracks, one holds colour and gloss. */
-export function sculpted(id, o = {}, pat = 1) {
+/** Cloth or metal for a sculpted model: one picture bends the light and darkens the cracks, one holds colour and gloss.
+    kind: 'metal' lets glossy spots act as metal, 'paint' covers the colours with a bought pattern but keeps the wear. */
+export function sculpted(id, o = {}, pat = 1, kind = '') {
   const M = MODELS[id], m = pbr({ normalMap: M.detail, ...o }), was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => {
     s.uniforms.uTint = { value: M.tint }; was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uTint; vec4 dzT; float dzA;')
-      .replace('#include <map_fragment>', `dzT=texture2D(uTint,vNormalMapUv); dzA=texture2D(normalMap,vNormalMapUv).b;\n#ifdef USE_MAP\n diffuseColor.rgb*=texture2D(map,vMapUv*${pat.toFixed(2)}).rgb;\n#endif\n diffuseColor.rgb*=dzT.rgb*mix(0.62,1.0,dzA);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor*=dzT.a;')
+      .replace('#include <map_fragment>', `dzT=texture2D(uTint,vNormalMapUv); dzA=texture2D(normalMap,vNormalMapUv).b;\n#ifdef USE_MAP\n diffuseColor.rgb*=texture2D(map,vMapUv*${pat.toFixed(2)}).rgb;\n#endif\n diffuseColor.rgb*=${kind === 'paint' ? 'mix(0.8,1.0,smoothstep(0.0,0.05,dot(dzT.rgb,vec3(0.333))))' : 'dzT.rgb'}*mix(0.62,1.0,dzA);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor*=${kind === 'paint' ? 'mix(1.0,dzT.a,0.3)' : 'dzT.a'};`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${kind === 'metal' ? 'metalnessFactor*=smoothstep(0.62,0.54,dzT.a)*smoothstep(0.2,0.3,dzT.a);' : ''}`)
       .replace('#include <normal_fragment_maps>', 'vec3 mapN=vec3(texture2D(normalMap,vNormalMapUv).xy*2.0-1.0,0.0); mapN.xy*=normalScale; mapN.z=sqrt(max(0.05,1.0-dot(mapN.xy,mapN.xy))); normal=normalize(tbn*mapN);')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse*=dzA; reflectedLight.indirectSpecular*=dzA*dzA; reflectedLight.directSpecular*=dzA;');
-  }; m.customProgramCacheKey = () => 'sculpt' + pat; return m;
+  }; m.customProgramCacheKey = () => 'sculpt' + pat + kind; return m;
 }
 export const PAT = { hand: 1.6, us: 7, them: 7 };
 const only = (g) => { const c = g.clone(); c.userData = {}; return c; }, unit = (g) => only(g).scale(1, 1, 1 / 0.29);
