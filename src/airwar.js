@@ -75,7 +75,7 @@ export class Bandit extends Flyer {
   }
   /** Tracer, sound and dust for one round. Guests are told where it went. */
   trace(at, n, hit = true) {
-    const g = this.g, from = V(0, -0.2, -8).applyMatrix4(this.root.matrixWorld); g.fx.tracer(from, at, this.team ? 0xff6a40 : 0x8dff9a, 480, 9); g.fx.glow1({ x: from.x, y: from.y, z: from.z, life: 0.05, s0: 1.6, col: [6, 3.6, 1.4], tile: 4 }); if (Math.random() < 0.6) g.audio.play('distGun', { pos: from, gain: 1.1, ref: 45, rate: 1.25 }); const q = at.distanceTo(g.player.head); if (hit && q < 90) { g.fx.impact(at, n || V(0, 1, 0), 'dirt'); g.fx.soft1({ x: at.x, y: at.y, z: at.z, vy: rand(3, 6), life: 0.8, s0: 0.3, s1: 1.6, col: [0.3, 0.24, 0.17], a: 0.7, g: 7, tile: 12 }); if (q < 14) g.audio.play('dirt', { pos: at, gain: 0.7 }); }
+    const g = this.g, from = V(0, -0.2, -8).applyMatrix4(this.root.matrixWorld); g.fx.tracer(from, at, 0xff3a22, 480, 9); g.fx.glow1({ x: from.x, y: from.y, z: from.z, life: 0.05, s0: 1.6, col: [6, 3.6, 1.4], tile: 4 }); if (Math.random() < 0.6) g.audio.play('distGun', { pos: from, gain: 1.1, ref: 45, rate: 1.25 }); const q = at.distanceTo(g.player.head); if (hit && q < 90) { g.fx.impact(at, n || V(0, 1, 0), 'dirt'); g.fx.soft1({ x: at.x, y: at.y, z: at.z, vy: rand(3, 6), life: 0.8, s0: 0.3, s1: 1.6, col: [0.3, 0.24, 0.17], a: 0.7, g: 7, tile: 12 }); if (q < 14) g.audio.play('dirt', { pos: at, gain: 0.7 }); }
   }
   show(dt) { const g = this.g; g.audio.loop('bd' + this.i, 'engine', this.pos.distanceTo(g.player.head) < 420 ? 0.7 : 0, { pos: this.pos, ref: 36, rate: 1.15 }); b.set(0, 0, 8).applyMatrix4(this.root.matrixWorld); g.fx.glow1({ x: b.x, y: b.y, z: b.z, life: dt * 2, s0: 1.6, col: [5, 2.4, 1], tile: 6 }); if (this.hp < this.max * 0.5 && Math.random() < dt * 16) g.fx.smoke(b, { s0: 0.6, s1: 4, life: 2.5, col: [0.1, 0.1, 0.1], a: 0.5 }); }
 }
@@ -85,11 +85,11 @@ export class Guardian extends Bandit {
   constructor(g, map, i, team) { super(g, map, i, team); this.label = 'Fighter escort'; this.sp = 104; this.hp = this.max = 260; this.pay = 40; this.life = 0; this.at = V(); this.away = true; this.root.visible = false; }
   enter() { this.away = true; if (this.root) this.root.visible = false; }
   call(p) { const fresh = this.away; this.life = 50; this.at.copy(p); if (!fresh) return false; this.dead = this.away = false; this.hp = this.max; this.root.visible = true; this.pos.set(p.x + rand(-90, 90), 120, p.z + 620 * this.sg); this.yaw = this.team ? Math.PI : 0; this.pit = -0.06; this.rol = 0; this.mode = 'patrol'; this.hunt = 2.5; this.flyby = 5.5; this.wp.set(p.x, 62, p.z - 120 * this.sg); this._pose(); return true; }
-  _prey() { let T = null, bd = 120; for (const s of this.g.army.list) if (s.team !== this.team && !s.dead) { const l = Math.hypot(s.pos.x - this.at.x, s.pos.z - this.at.z) * rand(0.7, 1.3); if (l < bd) { bd = l; T = s; } } return T ? { get head() { return T.pos; }, get dead() { return T.dead; } } : null; }
+  _prey() { let T = null, bd = 260; for (const s of this.g.army.list) if (s.team !== this.team && !s.dead) { const l = Math.hypot(s.pos.x - this.at.x, s.pos.z - this.at.z) * rand(0.7, 1.3); if (l < bd) { bd = l; T = s; } } return T ? { get head() { return T.pos; }, get dead() { return T.dead; } } : null; }
   _warn() {}
   fly(dt) {
     if (this.away) return; this.life -= dt; if (this.life < 0) { this.mode = 'home'; this.wp.set(this.pos.x, 420, this.at.z + 2000 * this.sg); this._steer(this.wp, dt, 0.7, 60); if (this.life < -14) this.enter(); return; }
-    if (this.flyby > 0) { this.flyby -= dt; this._steer(this.wp, dt, 0.5, 34); return; } this.hunt = Math.min(this.hunt, 3.5); super.fly(dt); if (this.mode === 'patrol' && !this.chase && Math.hypot(this.wp.x - this.at.x, this.wp.z - this.at.z) > 260) this.wp.set(this.at.x + rand(-160, 160), rand(80, 130), this.at.z + rand(-160, 160));
+    if (this.flyby > 0) { this.flyby -= dt; this._steer(this.wp, dt, 0.5, 34); return; } this.hunt = Math.min(this.hunt, 3); if (this.mode === 'patrol' && this.hunt < dt * 2) { const P = this._prey(); /* the people round your flare come first, their planes second */ if (P) { this.T = P; this.mode = 'run'; this.out = false; this.told = true; this.gun = 0; this.passes = 1; this.hunt = 3; } } super.fly(dt); if (this.mode === 'patrol' && !this.chase && Math.hypot(this.wp.x - this.at.x, this.wp.z - this.at.z) > 260) this.wp.set(this.at.x + rand(-160, 160), rand(80, 130), this.at.z + rand(-160, 160));
   }
   pack() { const k = super.pack(); k[8] = this.away ? 1 : 0; return k; }
   read(k) { this.nk = k; this.old = 0; }

@@ -1,0 +1,17 @@
+// Every long gun held with two hands: no jump when you take hold, it points where your hands point, and small shakes do not wobble it.
+import { xr } from './xr-lib.mjs'; const far1 = process.argv[2] === 'far' ? 1 : 0, g = await xr(8276 + far1 * 2, { test: true, w: 1000, h: 640 }), { page, check } = g;
+const r = await page.evaluate(async (far) => {
+  const P = game.player, W = game.weapons, { GUNS, GUN_IDS } = await import('/src/guns.js'), C = window.xrDevice.controllers, V3 = P.head.constructor, out = {}; P.god = true; const deg = 57.2958, f = (gn) => new V3(0, 0, -1).applyQuaternion(gn.root.quaternion);
+  const put = (i, v) => { C[i ? 'right' : 'left'].position.copy(v); }, at0 = T.rel(0.1, -0.22, -0.22); void at0;
+  for (const id of GUN_IDS.filter((k) => !GUNS[k].pistol)) {
+    const D = GUNS[id], o = {}; W.dropAll(); await T.btn(0, 'squeeze', 0); await T.btn(1, 'squeeze', 0); await T.move(1, T.rel(0.1, -0.22, -0.22), 2); W.take(id, 1); C.right.updateButtonValue('squeeze', 1); await T.tick(6); const gn = W.gunIn(1), z = D.cock.fore || !far ? D.fore[2] : Math.max(D.muzzle[2] + 0.1, D.fore[2] - 0.16), palm = new V3(0.012, D.fore[1] - 0.035, z), w = () => palm.clone().applyQuaternion(P.hands[1].q).add(P.hands[1].pos);
+    await T.move(0, w, 3); await T.tick(3); const d0 = f(gn); await T.btn(0, 'squeeze', 1); o.held = P.hands[0].held?.type; if (o.held !== 'support') { out[id + far] = o; continue; } let last = d0.clone(), jump = 0; for (let i = 0; i < 24; i++) { await T.tick(1); const d = f(gn); jump = Math.max(jump, d.angleTo(last) * deg); last = d; } o.jump = +jump.toFixed(2); o.tilt = +(last.angleTo(d0) * deg).toFixed(1);
+    const L0 = C.left.position.clone(); let wob = 0, raw = 0; const ds = [], rs = []; for (let i = 0; i < 26; i++) { C.left.position.set(L0.x + (Math.random() - 0.5) * 0.006, L0.y + (Math.random() - 0.5) * 0.006, L0.z); await T.tick(1); if (i > 9) { ds.push(f(gn)); rs.push(P.hands[0].pos.clone().sub(P.hands[1].pos).normalize()); } } const mean = (l) => l.reduce((m, v) => m.add(v), new V3()).normalize(), dev = (l) => { const m = mean(l); return Math.max(...l.map((v) => v.angleTo(m))) * deg; }; wob = dev(ds); raw = dev(rs); o.raw = +raw.toFixed(2); o.wob = +wob.toFixed(2); C.left.position.copy(L0); await T.tick(8); last = f(gn);
+    C.left.position.y += 0.07; await T.tick(14); const l = Math.hypot(...palm.toArray()), want = Math.atan(0.07 / l) * deg; o.aim = +((f(gn).y > last.y ? 1 : -1) * f(gn).angleTo(last) * deg / want).toFixed(2); const s = P.hands[0].showAt; o.hand = s ? +s.distanceTo(P.hands[0].pos).toFixed(3) : null; out[id + far] = o;
+  } return out; }, far1);
+const A = Object.entries(r), bad = (f) => Object.fromEntries(A.filter(([, o]) => !f(o)));
+check('you can hold every long gun under the barrel, ' + (far1 ? 'far down it' : 'close in'), A.length === 14 && !A.some(([, o]) => o.held !== 'support'), bad((o) => o.held === 'support'));
+check('it does not jump when you take hold', A.every(([, o]) => o.jump < 1.2 && o.tilt < 5), { worst: Math.max(...A.map(([, o]) => o.jump)), ...bad((o) => o.jump < 1.2 && o.tilt < 5) });
+check('shaky hands do not wobble it', A.every(([, o]) => o.wob < 0.5 && o.wob < o.raw * 0.6), { worst: Math.max(...A.map(([, o]) => o.wob)), ...bad((o) => o.wob < 0.5 && o.wob < o.raw * 0.6) });
+check('it points where your hands point, and your hand is drawn where it is', A.every(([, o]) => o.aim > 0.75 && o.aim < 1.25 && o.hand < 0.06), bad((o) => o.aim > 0.75 && o.aim < 1.25 && o.hand < 0.06));
+await g.end();

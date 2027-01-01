@@ -41,7 +41,7 @@ export class Tracers extends Ring {
     this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uDensity: { value: 0.004 } },
       vertexShader: `attribute vec4 aA,aB,aC,aL; uniform float uT,uDensity; varying vec2 vQ; varying vec3 vC;
       void main(){ float t=(uT-aA.w)*aC.w, a=max(0.0,t-aL.x), b=min(aB.w,t); if(t<0.0||b<=a){ gl_Position=vec4(2.0,2.0,2.0,1.0); return; } vec3 p=aA.xyz+aB.xyz*mix(a,b,position.x+0.5), e=cameraPosition-p; float q=length(e); vec3 s=cross(e,aB.xyz); s*=1.0/max(length(s),0.001); p+=s*position.y*(0.035+q*0.0024)*aL.y; vQ=position.xy; vC=aC.rgb*(0.35+0.65*exp(-uDensity*uDensity*q*q)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
-      fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float y=abs(vQ.y)*2.0, k=pow(vQ.x+0.5,1.6), core=smoothstep(0.34,0.1,y), halo=exp(-y*y*4.5)*0.35*smoothstep(1.0,0.7,y); gl_FragColor=vec4((vC*(core+halo)+vec3(1.0,0.95,0.85)*core*k*0.9)*k,1.0);
+      fragmentShader: `varying vec2 vQ; varying vec3 vC; void main(){ float y=abs(vQ.y)*2.0, k=pow(vQ.x+0.5,1.6), core=smoothstep(0.34,0.1,y), halo=exp(-y*y*4.5)*0.35*smoothstep(1.0,0.7,y); gl_FragColor=vec4((vC*(core+halo)+vec3(1.0,0.34,0.2)*core*k*0.5)*k,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });

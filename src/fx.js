@@ -52,7 +52,7 @@ const P = (o) => { const c = o.col || [1, 1, 1], e = o.col1 || c; return { x: o.
 export class FX {
   constructor(quality) {
     this.group = new THREE.Group(); this.soft = new Pool(quality.particles, false); this.glow = new GpuPool(4096, true); this.chips = new GpuPool(1536, false); this.group.add(this.soft.mesh, this.glow.mesh, this.chips.mesh); this.wind = new THREE.Vector3(0.8, 0, 0.3); this.density = 1;
-    this.trails = new Tracers(640); this.group.add(this.trails.mesh);
+    this.trails = new Tracers(1100); this.group.add(this.trails.mesh);
     // Two roaming lights shared by every flash and explosion
     this.lights = [0, 1].map(() => { const l = new THREE.PointLight(0xffa050, 0, 45, 1.6); l.userData = { t: 0, life: 1, i: 0 }; this.group.add(l); return l; });
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._z = new THREE.Vector3(0, 0, 1); this._c = new THREE.Color();

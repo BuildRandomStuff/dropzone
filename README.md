@@ -147,6 +147,8 @@ Soldiers fight like people: they duck when shots pass close, reload, cover each 
 
 Each army has a commander hidden somewhere behind the lines. He sends platoons that march in formation, go round your side and charge together. When and where he shows up is random, he moves around, and the game never tells you: look for the flag on his back. Kill him and his platoon breaks and runs, until another officer takes over somewhere else.
 
+Guns behind both lines and the aircraft above fire streams of red tracers that sway after the planes. They are only for show and never aim at a plane that a player flies.
+
 Raise an empty hand to your brow to salute (N on a keyboard). The men near you answer. Soldiers on both sides salute their commander before they march, and a calm enemy may salute you back and hold his fire for a moment.
 
 Every so often something extra happens: a supply drop, ground to hold, an enemy ace to shoot down, an officer to hunt, or a charge to stop. Each one pays coins.

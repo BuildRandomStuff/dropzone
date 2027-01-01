@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { reach } from './pull.js';
 import { Gun, GUNS, gunGeo, gunMaterial, displayGun, gunMat } from './guns.js';
 import { cbox, tube, merge, paint, boxUV, slab } from './geo.js';
-import { V, clamp, rand, gauss, clamp01 } from './util.js';
+import { V, clamp, rand, gauss, clamp01, damp } from './util.js';
 
 const a = V(), b = V(), c = V(), dir = V(), q1 = new THREE.Quaternion(), UP = V(0, 1, 0);
 const local = (gun, arr, out) => out.fromArray(arr).applyMatrix4(gun.kick.matrixWorld);
@@ -35,13 +35,23 @@ export class Weapons {
   _tryGrab(i) {
     const P = this.p, h = P.hands[i], o = P.hands[1 - i], other = this.gunIn(1 - i); const ext = reach(this.g, h);
     if (other) { // working on the gun in the other hand comes first
-      other.root.updateMatrixWorld(true); const D = other.def, ck = local(other, D.cock.at, a).distanceTo(h.pos), fr = local(other, D.fore, b).distanceTo(h.pos), mg = local(other, D.magAt, c).distanceTo(h.pos); if (!D.cock.fore && !D.nocock && ck < 0.095 && ck < fr) { h.held = { type: 'rack', gun: other, z0: this._along(other, h.pos), back: false }; other.racking = true; P.input.buzz(i, 0.3, 20); return; }
-      if (fr < 0.17 && !D.pistol || (D.pistol && fr < 0.1)) { h.held = { type: 'support', gun: other, z0: this._along(other, h.pos), back: false }; P.input.buzz(i, 0.25, 20); this.g.audio.play('grab', { gain: 0.3 }); return; } void mg;
+      other.root.updateMatrixWorld(true); const D = other.def, ck = local(other, D.cock.at, a).distanceTo(h.pos), fr = this._barrel(other, h.pos), mg = local(other, D.magAt, c).distanceTo(h.pos); if (!D.cock.fore && !D.nocock && ck < 0.095 && ck < local(other, D.fore, b).distanceTo(h.pos)) { h.held = { type: 'rack', gun: other, z0: this._along(other, h.pos), back: false }; other.racking = true; P.input.buzz(i, 0.3, 20); return; }
+      if (fr < 0.17 && !D.pistol || (D.pistol && fr < 0.1)) { h.held = { type: 'support', gun: other, z0: this._along(other, h.pos), back: false, at: other.root.worldToLocal(h.pos.clone()) }; P.input.buzz(i, 0.25, 20); this.g.audio.play('grab', { gain: 0.3 }); return; } void mg;
       if (P.slot('hipL', a).distanceTo(h.pos) < 0.24) { if (other.reserve > 0) { h.held = { type: 'mag', def: other.def, cd: 0 }; P.input.buzz(i, 0.4, 25); this.g.audio.play('grab', { gain: 0.5 }); } else this.g.say('Out of ' + (other.id === 'mule' ? 'rockets' : 'flares') + '. Resupply at your armoury.'); return; }
     }
     if (ext) { ext.grab(i); P.input.buzz(i, 0.4, 25); return; }
     for (const s of ['hip', 'backR', 'backL']) { if (!this.slots[s] || this.heldBy(s)) continue; if (P.slot(s, a).distanceTo(h.pos) < (s === 'hip' ? 0.22 : 0.25)) { this.hold(i, { type: 'gun', gun: this.slots[s] }); P.input.buzz(i, 0.5, 30); this.g.audio.play('grab', { gain: 0.6 }); return; } }
     if (P.slot('knife', a).distanceTo(h.pos) < 0.16 && o.held?.type !== 'knife') { h.held = { type: 'knife', cd: 0 }; P.input.buzz(i, 0.4, 25); this.g.audio.play('rackFwd', { gain: 0.3, rate: 1.6 }); }
+  }
+  /** How far a hand is from the part of the gun your other hand can hold: from just in front of the magazine to near the muzzle. */
+  _barrel(gun, p) { const D = gun.def, q = gun.root.worldToLocal(c.copy(p)), f = D.fore; return Math.hypot(q.x, q.y - f[1], D.pistol || D.cock.fore ? q.z - f[2] : q.z - clamp(q.z, Math.min(f[2], D.muzzle[2] + 0.06), f[2] + 0.03)); }
+  /**
+   * Aim with two hands. The barrel follows the line between your palms, measured from the spot where you took hold, so the gun does
+   * not jump when you grab it. Small shakes are smoothed, more so when your hands are close together; big moves are not.
+   */
+  _two(gun, h, o, dt) {
+    const D = gun.def, m = o.held, f = D.fore, k = damp(5, dt); m.at.x -= m.at.x * k; m.at.y += (f[1] - 0.035 - m.at.y) * k; b.subVectors(o.pos, h.pos); const l = b.length(); if (!D.cock.fore) m.at.z = clamp(-l, D.muzzle[2] + 0.04, f[2] + 0.06); a.copy(m.at).applyQuaternion(h.q);
+    if (l < 0.05 || a.angleTo(b) > 1.15) { o.held = null; o.showAt = null; m.q = null; return; } q1.setFromUnitVectors(a.normalize(), b.normalize()).multiply(h.q); if (!m.q) m.q = h.q.clone(); const off = m.q.angleTo(q1); m.q.slerp(q1, damp((10 + Math.min(70, Math.max(0, off - 0.007 / clamp(l, 0.1, 0.5)) * 1400)) * clamp(l / 0.26 - 0.12, 0.25, 1.1), dt)); gun.root.quaternion.copy(m.q);
   }
   _along(gun, p) { return gun.root.worldToLocal(c.copy(p)).z; }
   _rackEnd(gun) { gun.racking = false; if (gun._back) { gun._back = false; this._chamber(gun); } }
@@ -72,10 +82,10 @@ export class Weapons {
   _hand(i, dt, alive) {
     const P = this.p, h = P.hands[i], o = P.hands[1 - i], x = h.held, s = this.g.input.hands[i], g = this.g; if (!x) { h.showAt = h.showQ = null; return; }
     if (x.type === 'gun') {
-      const gun = x.gun, D = gun.def; gun.root.position.copy(h.pos); gun.root.quaternion.copy(h.q); if (o.held?.type === 'support' && o.held.gun === gun) { a.fromArray(D.fore).applyQuaternion(h.q); b.subVectors(o.pos, h.pos); if (!D.pistol) { if (b.length() < 0.05 || a.angleTo(b) > 1.15) { o.held = null; o.showAt = null; } else gun.root.quaternion.premultiply(q1.setFromUnitVectors(a.normalize(), b.normalize())); } }
+      const gun = x.gun, D = gun.def; gun.root.position.copy(h.pos); gun.root.quaternion.copy(h.q); if (o.held?.type === 'support' && o.held.gun === gun) { if (!D.pistol) this._two(gun, h, o, dt); }
       gun.root.updateMatrixWorld(true); if (g.input.xr) gun.trigger = alive && s.trigger > 0.5; if (gun.knockT > 0) gun.knockT -= dt; if (!gun.trigger) gun.dry = false; if (alive && gun.trigger && (D.mode === 'auto' || !gun.pulled)) { if (this.fire(gun, i) || D.mode !== 'auto') gun.pulled = true; } if (!gun.trigger) gun.pulled = false; gun.update(dt); if (D.spin) g.audio.loop('spin', 'engine', gun.spinV > 2 ? 0.12 : 0, { rate: 1 + gun.spinV * 0.06 });
       if (gun.heat > 0.45 && Math.random() < dt * 14 * gun.heat) { local(gun, D.muzzle, a); a.lerp(gun.root.position, Math.random() * 0.4); g.fx.heatSmoke(a, gun.heat); }
-      h.showQ = gun.root.quaternion; if (o.held?.gun === gun && o.held.type === 'support') { const m = o.held; if (D.cock.fore) this._pull(gun, this._along(gun, o.pos) - m.z0, 1 - i); (o._sv ||= V()).fromArray(D.fore); if (D.cock.fore) o._sv.z += gun.boltPos; o._sv.y -= D.pistol ? 0.03 : 0.035; o._sv.applyMatrix4(gun.kick.matrixWorld); o.showAt = o._sv; o.showQ = (o._sq ||= new THREE.Quaternion()).copy(gun.root.quaternion).multiply(q1.setFromAxisAngle(V(0, 0, 1), (1 - i ? 1 : -1) * 1.25)); }
+      h.showQ = gun.root.quaternion; if (o.held?.gun === gun && o.held.type === 'support') { const m = o.held; if (D.cock.fore) this._pull(gun, this._along(gun, o.pos) - m.z0, 1 - i); (o._sv ||= V()).fromArray(D.fore); if (D.cock.fore) o._sv.z += gun.boltPos; else if (!D.pistol) o._sv.z = m.at.z; o._sv.y -= D.pistol ? 0.03 : 0.035; o._sv.applyMatrix4(gun.kick.matrixWorld); o.showAt = o._sv; o.showQ = (o._sq ||= new THREE.Quaternion()).copy(gun.root.quaternion).multiply(q1.setFromAxisAngle(V(0, 0, 1), (1 - i ? 1 : -1) * 1.25)); }
     } else if (x.type === 'rack') { const d = this._along(x.gun, h.pos) - x.z0; this._pull(x.gun, d, i); (h._sv ||= V()).fromArray(x.gun.def.cock.at); h._sv.z += x.gun.boltPos; h._sv.applyMatrix4(x.gun.kick.matrixWorld); h.showAt = h._sv; if (h.pos.distanceTo(h._sv) > 0.3) { h.held = null; h.showAt = null; this._rackEnd(x.gun); } } else if (x.type === 'mag') {
       const id = x.def.id, m = this.magMesh; m.geometry = gunGeo(id).mag; m.material = gunMat(id); m.visible = true; m.position.copy(h.pos); m.quaternion.copy(h.q); const at = x.def.magAt; m.translateX(-at[0]); m.translateY(-at[1] + 0.05); m.translateZ(-at[2]); const gun = this.gunIn(1 - i); if (gun && gun.id === id) { local(gun, at, a); a.y -= 0; const dd = a.distanceTo(h.pos); if (dd < 0.13) { if (gun.hasMag && !(gun.def.mode === 'single' && gun.ammo <= 0)) this._knock(gun, h.vel); else if (!(gun.knockT > 0)) { this._insert(gun); P.input.buzz(i, 0.7, 40); P.input.buzz(1 - i, 0.7, 40); h.held = null; m.visible = false; } } }
     } else if (x.type === 'knife') { const m = this.knife; m.visible = true; m.position.copy(h.pos); m.quaternion.copy(h.q); x.cd -= dt; const sp = h.vel.length(); if (P.mode === 'chute' && sp > 1.3 && h.pos.y > P.head.y - 0.06) g.cutChute(); if (sp > 1.3 && x.cd <= 0) { a.set(0, 0, -0.16).applyQuaternion(h.q).add(h.pos); if (g.stab(a, h.vel)) { x.cd = 0.4; P.input.buzz(i, 1, 60); } else if (sp > 3.4) { x.cd = 0.35; g.audio.play('whoosh', { gain: 0.25, rate: 1.7 }); } } } else if (x.type === 'grenade') {
