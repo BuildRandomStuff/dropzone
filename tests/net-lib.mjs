@@ -1,0 +1,11 @@
+import { PeerServer } from 'peer'; import { open } from './lib.mjs';
+/** Two browsers, one local meeting server, no internet. Returns both pages with fast-forwardable clocks. */
+export async function pair(port, names = ['Ana', 'Ben']) {
+  PeerServer({ host: '127.0.0.1', port: port + 900, path: '/' }); await new Promise((r) => setTimeout(r, 400)); let bad = 0; const check = (n, ok, i = '') => { if (!ok) bad++; console.log(`${ok ? 'pass' : 'FAIL'}  ${n}  ${typeof i === 'string' ? i : JSON.stringify(i)}`); };
+  const G = await Promise.all([port, port + 1].map((p) => open({ port: p, w: 960, h: 540 }))), pages = G.map((g) => g.page);
+  await Promise.all(pages.map((p, i) => p.evaluate(([i, n, port]) => { window.DZ_PEER = { host: '127.0.0.1', port, path: '/', config: { iceServers: [] } }; game.save.d.name = n; game.manual = true; window.draw = game.renderer.render.bind(game.renderer); game.renderer.render = () => {}; let l = performance.now(); window.fast = 1; setInterval(() => { const n = performance.now(), d = Math.min(0.1, (n - l) / 1000) * window.fast; l = n; for (let t = 0; t < d; t += 1 / 60) game.frame(1 / 60, null); }, 16); document.getElementById('menu').style.display = 'none'; window.type = (w) => [...w].forEach((c) => game.plane.type(c)); window.press = (pan, x, y) => { pan.cool = 0; return pan._press((x / pan.w - 0.5) * pan.wm, (0.5 - y / pan.h) * pan.hm); }; }, [i, names[i], port + 900])));
+  const until = (p, f, t = 15000) => p.waitForFunction(f, null, { timeout: t, polling: 100 }).then(() => true, () => false), all = (f, x) => Promise.all(pages.map((p) => p.evaluate(f, x)));
+  const shot = async (i, n, pre) => { if (pre) await pages[i].evaluate(pre); await pages[i].evaluate(() => { game.renderer.render = window.draw; window.draw(game.scene, game.camera); }); await pages[i].waitForTimeout(500); await G[i].shot(n); await pages[i].evaluate(() => { game.renderer.render = () => {}; }); };
+  const end = async () => { for (const [i, g] of G.entries()) { const e = g.errors.filter((x) => !/ReadPixels|parallel|ERR_|Could not connect/.test(x)); check(`no errors for ${names[i]}`, !e.length, e.slice(0, 3).join(' | ')); } await Promise.all(G.map((g) => g.close())); process.exit(bad ? 1 : 0); };
+  return { a: pages[0], b: pages[1], pages, until, all, check, shot, end };
+}

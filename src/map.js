@@ -1,3 +1,7 @@
+import { outland } from './outland.js';
+import { scenery, FLATS, PADS } from './scenery.js';
+import { weathered } from './look.js';
+import { earth, boards } from './trench.js';
 import * as THREE from 'three';
 import { TEX, Screen } from './textures.js';
 import { cbox, tube, merge, paint, boxUV, Batcher } from './geo.js';
@@ -7,14 +11,14 @@ import { rng, V, lerp, noise } from './util.js';
 
 const std = (t, o = {}) => new THREE.MeshLambertMaterial({ map: t.map, normalMap: t.normal, vertexColors: true, normalScale: new THREE.Vector2(0.9, 0.9), ...o });
 const wireTex = () => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#6b635a'; g.lineWidth = 1.6; for (let i = -1; i < 9; i++) { g.beginPath(); g.ellipse(i * 32 + 16, 34, 25, 27, 0, 0, 7); g.stroke(); for (let a = 0; a < 7; a++) { const x = i * 32 + 16 + Math.cos(a) * 25, y = 34 + Math.sin(a) * 27; g.beginPath(); g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); g.stroke(); } } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t; };
-const reedTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 46; i++) { const x = 14 + Math.random() * 100, h = 40 + Math.random() * 82, b = (Math.random() - 0.5) * 34; g.strokeStyle = `hsl(${52 + Math.random() * 26} ${26 + Math.random() * 16}% ${38 + Math.random() * 22}%)`; g.lineWidth = 1.5 + Math.random() * 2; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x, 128 - h * 0.6, x + b, 128 - h); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const reedTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 46; i++) { const x = 14 + Math.random() * 100, h = 40 + Math.random() * 82, b = (Math.random() - 0.5) * 34; g.strokeStyle = `hsl(${38 + Math.random() * 26} ${14 + Math.random() * 14}% ${28 + Math.random() * 24}%)`; g.lineWidth = 1.5 + Math.random() * 2; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x, 128 - h * 0.6, x + b, 128 - h); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 export function worldMaterials() {
   return {
-    wood: std(TEX.wood), bag: std(TEX.burlap), concrete: std(TEX.concrete), cloth: std(TEX.fabric, { side: THREE.DoubleSide }),
-    mud: std(TEX.mud), metal: new THREE.MeshStandardMaterial({ map: TEX.metal.map, normalMap: TEX.metal.normal, vertexColors: true, metalness: 0.5, roughness: 0.55 }),
+    wood: weathered(std(TEX.wood)), bag: weathered(std(TEX.burlap)), concrete: std(TEX.concrete), cloth: std(TEX.fabric, { side: THREE.DoubleSide }),
+    mud: weathered(std(TEX.mud)), metal: new THREE.MeshStandardMaterial({ map: TEX.metal.map, normalMap: TEX.metal.normal, vertexColors: true, metalness: 0.5, roughness: 0.55 }),
     wire: new THREE.MeshLambertMaterial({ map: wireTex(), alphaTest: 0.35, side: THREE.DoubleSide, vertexColors: true }),
-    reed: new THREE.MeshLambertMaterial({ map: reedTex(), alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true }),
+    reed: weathered(new THREE.MeshLambertMaterial({ map: reedTex(), alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true })),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.1, 1.1) }),
   };
 }
@@ -36,7 +40,7 @@ const TEAM = [{ s: 1, cloth: 0x59603f, sign: 'ALLIED' }, { s: -1, cloth: 0x5b3b3
 export class TrenchMap {
   constructor(scene, quality) {
     this.scene = scene; this.quality = quality; this.group = new THREE.Group(); this.terrain = new Terrain(11); this.world = new World(this.terrain.height); this.world.maxH = 24; this.batch = new Batcher(64); this.mats = worldMaterials(); this.R = rng(99);
-    this.fire = [[], []]; this.nodes = []; this.links = []; this.guns = []; this.howitzers = []; this.doors = []; this.mounts = []; this.lamps = []; this.cover = []; this.bases = [{}, {}]; this.vehicleSpots = []; this.enemyBaseMeshes = [];
+    this.fire = [[], []]; this.nodes = []; this.links = []; this.guns = []; this.howitzers = []; this.doors = []; this.mounts = []; this.lamps = []; this.cover = []; this.bases = [{}, {}]; this.vehicleSpots = []; this.enemyBaseMeshes = []; this.fires = []; this.glows = [];
   }
   get height() { return this.terrain.height; }
 
@@ -47,14 +51,15 @@ export class TrenchMap {
     pads.push({ x: 8, z: 0, r: 7, f: 5 });
     const ch = (s) => ({ half: 4.2, pts: [[-150 * s, 190 * s, 0], [-132 * s, 160 * s, 1.6], [-122 * s, 90 * s, 2.9], [-130 * s, 30 * s, 3], [-119 * s, -40 * s, 3], [-127 * s, -110 * s, 2.8], [-112 * s, -168 * s, 2.2], [-100 * s, -190 * s, 0]] });
     this.streams = [ch(1), ch(-1)];
-    yield* T.generate({ craters, pads, channels: this.streams });
+    pads.push(...PADS.map((p) => ({ ...p }))); yield* T.generate({ craters, pads, flats: FLATS.map((f) => ({ ...f })), channels: this.streams });
+    for (const _ of earth(this)) yield { p: 0.36, label: 'Digging trenches' }; for (const _ of boards(this)) yield { p: 0.38, label: 'Boarding the walls' };
     for (const [i, t] of trenches.entries()) { yield* this._dressTrench(t); if (i % 2) yield { p: 0.4, label: 'Filling sandbags' }; }
     for (let i = 0; i < 2; i++) { yield* this._base(i); yield { p: 0.5, label: 'Building bunkers' }; }
-    yield* this._noMansLand(craters); yield { p: 0.55, label: 'Stringing wire' };
+    yield* this._noMansLand(craters); yield* this._clutter(); yield* scenery(this); yield { p: 0.55, label: 'Stringing wire' };
     for (const r of T.buildMesh()) yield { p: 0.55 + r.p * 0.25, label: r.label };
     this.group.add(T.group);
     for (const r of this.batch.build(this.group, this.mats)) yield { p: 0.8 + r.p * 0.17, label: 'Moving in the guns' };
-    this._water(craters); this._horizon(); this._graph(); yield { p: 1, label: 'Ready' };
+    this._water(craters); this._graph(); for (const _ of outland(this)) yield { p: 0.98, label: 'Mapping the country' }; yield { p: 1, label: 'Ready' };
   }
 
   _layout() {
@@ -73,26 +78,11 @@ export class TrenchMap {
     const T = this.terrain, R = this.R, B = this.batch, s = TEAM[t.team].s, segs = T.segs.filter((q) => q.team === t.team && t.pts.some((p, i) => i < t.pts.length - 1 && q.ax === p[0] && q.az === p[1] && q.bx === t.pts[i + 1][0] && q.bz === t.pts[i + 1][1]));
     this._bag ||= boxUV(cbox(0.56, 0.21, 0.34, 0.075), 1.4); const front = t.kind === 'front', up = V(0, 1, 0); let n = 0;
     for (const q of segs) {
-      { // trench floor: a strip per segment with a round patch at the bend
-        const k = Math.max(1, Math.ceil(q.len / 2)), P3 = [], U = [], I = [], hw = q.half + 0.16; for (let i = 0; i <= k; i++) { const u = i / k, x = lerp(q.ax, q.bx, u), z = lerp(q.az, q.bz, u), y = T.base(x, z) - lerp(q.ad, q.bd, u); for (const e of [-1, 0, 1]) { const px = x - q.dz * hw * e, pz = z + q.dx * hw * e; P3.push(px, y + (e ? 0.05 : -0.01), pz); U.push(px * 0.5, pz * 0.5); } if (i) for (const e of [0, 1]) { const a = (i - 1) * 3 + e, b = i * 3 + e; I.push(a, a + 1, b, b, a + 1, b + 1); } } const c0 = P3.length / 3, by = T.base(q.bx, q.bz) - q.bd; P3.push(q.bx, by, q.bz); U.push(q.bx * 0.5, q.bz * 0.5); for (let i = 0; i <= 14; i++) { const a = i / 14 * 6.2832, px = q.bx + Math.sin(a) * hw, pz = q.bz + Math.cos(a) * hw; P3.push(px, by + 0.045, pz); U.push(px * 0.5, pz * 0.5); if (i) I.push(c0, c0 + i, c0 + i + 1); }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P3.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); const mx = new THREE.Matrix4(), cx = (q.ax + q.bx) / 2, cz = (q.az + q.bz) / 2; g.translate(-cx, 0, -cz); mx.makeTranslation(cx, 0, cz); B.add(g, mx, 'mud', 0x9a8d80);
-      }
       const cnt = Math.max(1, Math.round(q.len / 1.1)), pl = q.len / cnt, yaw = Math.atan2(-q.dz, q.dx), rot = new THREE.Quaternion().setFromAxisAngle(up, yaw);
       for (let i = 0; i < cnt; i++) {
         const a = (i + 0.5) * pl, cx = q.ax + q.dx * a, cz = q.az + q.dz * a, dep = lerp(q.ad, q.bd, a / q.len); if (dep < 0.25) continue;
         const floor = T.base(cx, cz) - dep, dk = boxUV(cbox(pl * 0.97, 0.07, q.half * 1.15, 0.01), 0.6); // duckboards
         M.compose(P.set(cx, floor + 0.05, cz), rot, S1); B.add(dk, M, 'wood', 0xa39a8c, null);
-        for (const sd of [-1, 1]) {
-          const nx = -q.dz * sd, nz = q.dx * sd, wx = cx + nx * q.half, wz = cz + nz * q.half, o = T.trench(cx + nx * (q.half + 0.1), cz + nz * (q.half + 0.1), q); if (o.seg && o.d < o.half - 0.12 && o.depth > 0.4) continue;
-          const lip = T.base(cx + nx * (q.half + 0.35), cz + nz * (q.half + 0.35)), top = lip + 0.05, h = top - floor + 0.2, foe = nz * s < -0.4, style = R() < 0.16 ? 'metal' : 'wood', tint = style === 'metal' ? 0x6e5a4a : [0xb9ac9a, 0x9c907f, 0xc7b8a2][(R() * 3) | 0];
-          const g = boxUV(cbox(pl * 1.02, h, 0.07, 0.012), 0.55); if (style === 'wood') { const u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) + (n * 0.37) % 1, u.getY(k) + (n % 4) * 0.25); }
-          const ao = (x, y) => lerp(0.6, 1, Math.min(1, (y - floor) / dep)); M.compose(P.set(wx + nx * 0.02, floor - 0.2 + h / 2, wz + nz * 0.02), rot, S1); B.add(g, M, style, tint, ao);
-          if (i % 2 === 0) { M.compose(P.set(wx - nx * 0.06 - q.dx * pl * 0.5, floor + h / 2 - 0.1, wz - nz * 0.06 - q.dz * pl * 0.5), rot, S1); B.add(boxUV(cbox(0.11, h + 0.1, 0.1, 0.02), 1), M, 'wood', 0x7d7060, ao); }
-          let rows = front ? (foe ? 2 : 1) : t.kind === 'support' ? 1 : 0; const loop = front && foe && i % 6 === 3; if (loop) rows = 1; if (dep < 1.2) rows = 0;
-          for (let r = 0; r < rows; r++) for (let k = 0; k < 2; k++) { const al = (k - 0.5 + (r % 2 ? 0.25 : 0)) * pl * 0.5; Q.setFromEuler(E.set((R() - 0.5) * 0.16, yaw + (R() - 0.5) * 0.22, (R() - 0.5) * 0.14)); M.compose(P.set(wx + nx * 0.24 + q.dx * al, lip + 0.12 + r * 0.19, wz + nz * 0.24 + q.dz * al), Q, S1.setScalar(1)); B.add(this._bag, M, 'bag', [0xffffff, 0xd8cdb8, 0xe8dcc6][(R() * 3) | 0]); }
-          const H = top + rows * 0.19 - floor + 0.4; this.world.addBox(wx + nx * 0.27, floor - 0.4 + H / 2, wz + nz * 0.27, pl * 0.52, H / 2, 0.29, rot, { kind: rows ? 'bag' : style });
-          n++;
-        }
       }
       if (front) { // fire step in the middle of each bay, plus a firing spot for a soldier
         const sd = (-q.dz * 1) * 0 + q.dx * 1 * s < 0 ? 1 : -1, nx = -q.dz * sd, nz = q.dx * sd, mx = (q.ax + q.bx) / 2, mz = (q.az + q.bz) / 2, fl = T.base(mx, mz) - 1.75, st = new Site(this, mx + nx * 0.86, mz + nz * 0.86, yaw, fl);
@@ -178,18 +168,30 @@ export class TrenchMap {
     const beam = boxUV(cbox(0.16, 2.2, 0.16, 0.02), 1); for (let i = 0; i < 34; i++) { const x = lerp(-115, 115, R()), z = (R() < 0.5 ? 1 : -1) * lerp(20, 40, R()), y = H(x, z), ry = R() * 6; for (const [a, b] of [[0.9, 0], [-0.9, 0.4], [0.2, 0.95]]) { Q.setFromEuler(E.set(a, ry + b, b)); M.compose(P.set(x, y + 0.6, z), Q, S1); B.add(beam, M, 'metal', 0x6b4a36); this.world.addBox(x, y + 0.6, z, 0.09, 1.1, 0.09, Q.clone(), { kind: 'metal' }); } this.cover.push({ x, z, r: 0 }); }
     yield {};
     // Shattered trees
-    for (let i = 0; i < 120; i++) { const near = i < 46, x = near ? lerp(-118, 118, R()) : (R() < 0.5 ? -1 : 1) * lerp(108, 156, R()), z = near ? lerp(-52, 52, R()) : lerp(-245, 245, R()); if (T.trench(x, z).d < 4 || Math.hypot(x - 8, z) < 9) continue; this._tree(x, z, R() * 1.0 + 0.7, near); if (i % 20 === 0) yield {}; }
+    for (let i = 0; i < 190; i++) { const near = i < 46, x = near ? lerp(-118, 118, R()) : (R() < 0.5 ? -1 : 1) * lerp(108, 194, R()), z = near ? lerp(-52, 52, R()) : lerp(-290, 290, R()); if (T.trench(x, z).d < 4 || Math.hypot(x - 8, z) < 9 || (!near && T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX])) continue; this._tree(x, z, R() * 1.0 + 0.7, near); if (i % 20 === 0) yield {}; }
     // Reeds and dead grass along the ravines and flanks
-    const rg = new THREE.BufferGeometry(), rv = [], ru = [], rn = []; for (const a of [0, 1.05, 2.1]) { const c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; for (const [k, y, p, q] of [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 0, 0, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { rv.push(c * k, y, s * k); ru.push(p, q); rn.push(0, 1, 0); } } rg.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); rg.setAttribute('normal', new THREE.Float32BufferAttribute(rn, 3));
-    for (let i = 0; i < this.quality.reeds; i++) { const flank = R() < 0.5, x = flank ? (R() < 0.5 ? -1 : 1) * lerp(103, 150, R()) : lerp(-130, 130, R()), z = flank ? lerp(-240, 240, R()) : (R() < 0.5 ? -1 : 1) * lerp(112, 240, R()); if (noise(x * 0.08, z * 0.08, 4) < 0.4 || T.trench(x, z).d < 3 || T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX]) continue; const k = 0.5 + R() * 0.8; M.compose(P.set(x, H(x, z) - 0.05, z), Q.setFromEuler(E.set(0, R() * 6, 0)), S1.set(k * 1.3, k, k * 1.3)); B.add(rg, M, 'reed', R() < 0.5 ? 0xcfc49a : 0xa9b088); if (i % 250 === 0) yield {}; } S1.setScalar(1);
+    const rg = new THREE.BufferGeometry(), rv = [], ru = [], rn = []; for (const a of [0, 1.05, 2.1]) { const c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; for (const [k, y, p, q] of [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 0, 0, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { rv.push(c * k, y, s * k); ru.push(p, q); rn.push(0, 1, 0); } } rg.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); rg.setAttribute('normal', new THREE.Float32BufferAttribute(rn, 3)); this._tuft = rg;
+    for (let i = 0; i < this.quality.reeds; i++) { const flank = R() < 0.5, x = flank ? (R() < 0.5 ? -1 : 1) * lerp(103, 194, R()) : lerp(-130, 130, R()), z = flank ? lerp(-285, 285, R()) : (R() < 0.5 ? -1 : 1) * lerp(112, 240, R()); if (noise(x * 0.08, z * 0.08, 4) < 0.4 || T.trench(x, z).d < 3 || T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX]) continue; const k = 0.5 + R() * 0.8; M.compose(P.set(x, H(x, z) - 0.05, z), Q.setFromEuler(E.set(0, R() * 6, 0)), S1.set(k * 1.3, k, k * 1.3)); B.add(rg, M, 'reed', R() < 0.5 ? 0xcfc49a : 0xa9b088); if (i % 250 === 0) yield {}; } S1.setScalar(1);
     // The farmhouse: the last walls standing in the middle
     const f = new Site(this, 8, 0, 0.35); const st = (w, h, d, x, y, z, ry = 0) => f.solid('concrete', w, h, d, x, y, z, { ry, tint: 0xb59a86, uv: 0.7 }); st(5.5, 3.4, 0.4, -1.5, 1.4, -4); st(1.2, 1.1, 0.4, 2.6, 0.3, -4); st(0.4, 2.6, 3, -4.1, 1, -2.6); st(0.4, 4.6, 2.2, -4.1, 2, 2.9); st(3.4, 1.2, 0.4, -2.2, 0.3, 4); st(1.4, 5.8, 1.2, 1.2, 2.6, 3.8); st(0.4, 1.9, 3.4, 4, 0.6, 1.4); f.solid('wood', 5, 0.18, 0.2, -1, 2.4, 0, { rz: 0.42, tint: 0x4b4034 }); f.solid('wood', 4.4, 0.18, 0.2, 0.5, 1.4, 1.2, { rz: -0.35, ry: 0.5, tint: 0x4b4034 }); for (let i = 0; i < 26; i++) { const a = R() * 6.28, d = 1 + R() * 5.5; f.solid('concrete', 0.3 + R() * 0.7, 0.2 + R() * 0.35, 0.3 + R() * 0.5, Math.cos(a) * d, 0.08, Math.sin(a) * d, { ry: R() * 3, rx: (R() - 0.5) * 0.7, tint: 0xa68e7c, ghost: i > 9 }); } T.protect(8, 0, 6); this.cover.push({ x: 6, z: 2, r: 0 }, { x: 6, z: -2, r: 0 });
     for (const c of craters) if (Math.abs(c.z) < 42 && c.r > 2.4) this.cover.push({ x: c.x, z: c.z, r: 0 }); this.wrecks = [[-52, 14, 0.7], [58, -12, 3.6], [-14, -26, 2.4], [30, 27, 5.4]];
   }
+  /** A bent trunk with tapering limbs. Burnt ones end in splinters. */
   _tree(x, z, k, burnt) {
-    const y = this.height(x, z), h = (burnt ? 2.5 + this.R() * 4 : 5 + this.R() * 5) * k, R = this.R, col = burnt ? 0x3a322b : 0x5c5044, st = new Site(this, x, z, R() * 6, y), r = 0.11 + h * 0.018; const cyl = (r1, r2, l) => boxUV(new THREE.CylinderGeometry(r2, r1, l, 6, 1, true), 0.7);
-    st.geo(cyl(r * 1.35, r * 0.6, h), 'wood', 0, h / 2 - 0.2, 0, { tint: col, rz: (R() - 0.5) * 0.12 }); const n = burnt ? 1 + (R() * 3 | 0) : 6 + (R() * 4 | 0); for (let i = 0; i < n; i++) { const l = (0.7 + R() * 1.5) * k, a = R() * 6.28, t = 0.45 + R() * 0.5, e = 0.5 + R() * 0.5; E.set(0, a, 0); const d = V(Math.sin(e), Math.cos(e), 0).applyEuler(E); Q.setFromUnitVectors(V(0, 1, 0), d); M.compose(P.set(d.x * l / 2, h * t + d.y * l / 2, d.z * l / 2), Q, S1).premultiply(st.m); this.batch.add(cyl(r * 0.5, r * 0.14, l), M, 'wood', col); }
-    this.world.addBox(x, y + h * 0.4, z, r, h * 0.5, r, null, { kind: 'wood' });
+    const R = this.R, y = this.height(x, z), h = (burnt ? 2.5 + R() * 4 : 5 + R() * 5) * k, col = burnt ? 0x40372f : 0x675a4b, r0 = (0.11 + h * 0.018) * 1.35, Pp = [], N = [], U = [], I = [], up = V(0, 1, 0), a1 = V(), b1 = V(), t1 = V();
+    const limb = (p, d, len, r, sides, rings, depth) => { const base = Pp.length / 3, at = p.clone(), dir = d.clone(), pts = []; for (let i = 0; i <= rings; i++) { const f = i / rings, rr = r * (1 - f * (burnt && !depth ? 0.5 : 0.82)); a1.crossVectors(dir, Math.abs(dir.y) > 0.9 ? t1.set(1, 0, 0) : up).normalize(); b1.crossVectors(dir, a1); for (let s = 0; s <= sides; s++) { const an = s / sides * 6.2832, c = Math.cos(an), q = Math.sin(an), w = rr * (1 + (i || depth ? 0 : 0.5) + (s % sides % 2 ? 0.14 : -0.06)), sp = i === rings && burnt ? (s % sides % 2) * r * 2.2 : 0; Pp.push(at.x + (a1.x * c + b1.x * q) * w + dir.x * sp, at.y + (a1.y * c + b1.y * q) * w + dir.y * sp, at.z + (a1.z * c + b1.z * q) * w + dir.z * sp); N.push(a1.x * c + b1.x * q, a1.y * c + b1.y * q, a1.z * c + b1.z * q); U.push(f * len * 0.5, s / sides * 0.5); if (i && s) { const k0 = base + (i - 1) * (sides + 1) + s - 1, k1 = k0 + sides + 1; I.push(k0, k0 + 1, k1, k0 + 1, k1 + 1, k1); } } pts.push([at.clone(), dir.clone(), rr]); at.addScaledVector(dir, len / rings); dir.x += (R() - 0.5) * 0.34; dir.z += (R() - 0.5) * 0.34; dir.y += depth ? 0.12 : 0; dir.normalize(); } return pts; };
+    const tr = limb(V(0, -0.3, 0), V((R() - 0.5) * 0.25, 1, (R() - 0.5) * 0.25).normalize(), h, r0, 7, 5, 0), n = burnt ? 1 + (R() * 3 | 0) : 7 + (R() * 4 | 0);
+    for (let i = 0; i < n; i++) { const [p, d, rr] = tr[2 + (R() * 4 | 0)], a = R() * 6.28, e = 0.35 + R() * 0.5, l = (0.8 + R() * 1.6) * k, q = limb(p, V(Math.cos(a), e, Math.sin(a)).addScaledVector(d, 0.3).normalize(), l, rr * 0.55, 4, 3, 1); if (!burnt || R() < 0.5) for (let m = 0; m < 2; m++) { const [p2, d2, r2] = q[1 + m], b = a + (R() - 0.5) * 2.4; limb(p2, V(Math.cos(b), 0.5 + R() * 0.5, Math.sin(b)).addScaledVector(d2, 0.6).normalize(), l * 0.55, r2 * 0.6, 3, 2, 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Pp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); this.batch.add(g, new THREE.Matrix4().makeTranslation(x, y, z), 'wood', col); this.world.addBox(x, y + h * 0.4, z, r0 * 0.75, h * 0.5, r0 * 0.75, null, { kind: 'wood' });
+  }
+  /** Everything a shelled field is littered with. */
+  *_clutter() {
+    const R = this.R, T = this.terrain, B = this.batch, rock = [0, 1, 2].map((k) => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = 0.72 + noise(p.getX(i) * 1.7 + k * 9 + 20, p.getY(i) * 1.7 + 20, p.getZ(i) * 2 | 0) * 0.5; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.7, p.getZ(i) * f * 0.9); } g.computeVertexNormals(); return boxUV(g, 0.4); }), plank = boxUV(new THREE.BoxGeometry(1.5, 0.045, 0.17), 0.6), bag = boxUV(cbox(0.56, 0.18, 0.34, 0.075), 1.4), lid = boxUV(new THREE.SphereGeometry(0.15, 10, 5, 0, 6.283, 0, 1.5).scale(1, 0.78, 1.12), 3), shell = boxUV(new THREE.CylinderGeometry(0.05, 0.055, 0.42, 9), 2), tuft = this._tuft; let n = 0;
+    const put = (g, mat, x, z, s, tint, o = {}) => { const y = T.base(x, z); M.compose(P.set(x, y + (o.y || 0), z), Q.setFromEuler(E.set(o.rx || (R() - 0.5) * 0.4, R() * 6.28, o.rz || (R() - 0.5) * 0.4)), S1.setScalar(s)); if (o.sy) { S1.y *= o.sy; M.compose(P, Q, S1); } B.add(g, M, mat, tint); S1.setScalar(1); };
+    for (let i = 0; i < 2100; i++) { const x = lerp(-128, 128, R()), z = (R() < 0.5 ? -1 : 1) * lerp(0, 150, Math.pow(R(), 0.8)), f = T.trench(x, z), d = f.seg ? f.d - f.half : 9; if (d < 0.55 || Math.hypot(x - 8, z) < 6 || (T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX] && d > 3)) continue; const q = R(), clump = noise(x * 0.09 + 7, z * 0.09 + 7, 14); if (q < 0.3) put(rock[i % 3], 'concrete', x, z, 0.05 + R() * R() * 0.34, [0x8d8276, 0x766b60, 0x9a8c7c][i % 3]); else if (q < 0.38) put(plank, 'wood', x, z, 0.6 + R() * 0.6, 0x766a5c, { y: 0.05, rx: (R() - 0.5) * 0.2, rz: (R() - 0.5) * 0.3 }); else if (q < 0.43) put(bag, 'bag', x, z, 1, 0xb5a88f, { y: 0.06 }); else if (q < 0.46) put(lid, 'metal', x, z, 1, 0x5b6044, { rx: R() * 2.5 }); else if (q < 0.5) put(shell, 'metal', x, z, 1, 0xb98f45, { rz: 1.5, y: 0.04 }); else if (clump > 0.42) put(tuft, 'reed', x, z, 0.35 + R() * 0.5, [0xb7a578, 0x9a9468, 0x8b7d58][i % 3], { rx: 0.01, rz: 0.01, y: -0.03, sy: 0.6 + R() * 0.5 }); if (++n % 200 === 0) yield {}; }
+    // Ladders and lanterns in the fire trenches, fires in the wrecks
+    for (const s of T.segs) { if (s.kind !== 'front' || R() < 0.35) continue; const sg = s.team ? -1 : 1, sd = s.dx * sg < 0 ? 1 : -1, nx = -s.dz * sd, nz = s.dx * sd, t = s.len * (0.12 + R() * 0.1), x = s.ax + s.dx * t, z = s.az + s.dz * t, y = T.base(x, z), yaw = Math.atan2(-s.dz, s.dx), st = new Site(this, x, z, yaw, y); void sd; if (R() < 0.55) for (const w of [-1, 1]) { const g = boxUV(new THREE.BoxGeometry(0.07, 2.3, 0.05), 1); const lx = x + s.dx * w * 0.22 - nx * (s.half - 0.34), lz = z + s.dz * w * 0.22 - nz * (s.half - 0.34); M.compose(P.set(lx, y - 0.68, lz), Q.setFromAxisAngle(V(s.dx, 0, s.dz), 0.22 * -sd * (nz * 0 + 1) * -1), S1); B.add(g, M, 'wood', 0xa08d72); if (w > 0) for (let k = 0; k < 6; k++) { const g2 = boxUV(new THREE.BoxGeometry(0.48, 0.05, 0.05), 1), h = -1.55 + k * 0.34, lean = (h + 0.68) * 0.22; M.compose(P.set(x - nx * (s.half - 0.34 + lean), y + h, z - nz * (s.half - 0.34 + lean)), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), S1); B.add(g2, M, 'wood', 0xa08d72); } } else { const lx = x - nx * (s.half - 0.16), lz = z - nz * (s.half - 0.16), sl = new Site(this, lx, lz, yaw, y); sl.geo(boxUV(cbox(0.13, 0.03, 0.13, 0.01), 2), 'metal', 0, -0.12, 0, { tint: 0x3a3833 }); sl.geo(boxUV(new THREE.CylinderGeometry(0.035, 0.035, 0.11, 8), 2), 'lamp', 0, -0.2, 0); sl.geo(boxUV(cbox(0.12, 0.03, 0.12, 0.01), 2), 'metal', 0, -0.27, 0, { tint: 0x3a3833 }); this.lamps.push(V(lx + nx * 0.2, y - 0.2, lz + nz * 0.2)); this.glows.push(V(lx, y - 0.2, lz)); } }
+    for (const [x, z] of this.wrecks.slice(0, 3)) this.fires.push({ p: V(x, T.base(x, z) + 1.5, z), k: 1.5 }); for (const s of [1, -1]) for (const [x, z] of [[-20, 171], [22, 173], [-44, 192]]) { const st = new Site(this, x * s, z * s, 0); st.solid('metal', 0.56, 0.8, 0.56, 0, 0.4, 0, { tint: 0x5a4436, c: 0.16 }); this.fires.push({ p: st.pt(0, 0.95, 0), k: 0.7 }); }
   }
 
   _water(craters) {
@@ -198,11 +200,6 @@ export class TrenchMap {
     for (const s of this.streams) for (let i = 1; i < s.pts.length - 2; i++) { const [ax, az, da] = s.pts[i], [bx, bz, db] = s.pts[i + 1], l = Math.hypot(bx - ax, bz - az), g = new THREE.PlaneGeometry(6.4, l + 2, 1, 6).rotateX(-Math.PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, lerp(-da, -db, p.getZ(k) / l + 0.5) + 0.22); g.rotateY(Math.atan2(bx - ax, bz - az)).translate((ax + bx) / 2, 0, (az + bz) / 2); list.push(g); }
     const w = new THREE.Mesh(merge(list), m); w.receiveShadow = true; this.group.add(w);
   }
-  _horizon() { // distant hills so the world never just ends
-    const g = new THREE.BufferGeometry(), v = [], c = [], I = [], n = 96, rs = [[1.0, 0], [1.35, 1], [2.1, 2]], col = new THREE.Color(0x4b4638); for (const [k, r] of rs) for (let i = 0; i <= n; i++) { const a = i / n * 6.283, rx = (HX - 2) * k + (r ? 60 * r : 0), rz = (HZ - 2) * k + (r ? 40 * r : 0), sq = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), q = r ? 1 + (sq - 1) * 0.5 : sq, x = Math.cos(a) * rx * q, z = Math.sin(a) * rz * q, y = r ? 6 + noise(Math.cos(a) * 9 + 20, Math.sin(a) * 9 + 20, 61 + r) * (18 + r * 16) : this.terrain.base(x, z) - 0.4; v.push(x, y, z); const s = 0.8 + noise(i * 0.7, r, 5) * 0.4; c.push(col.r * s, col.g * s, col.b * s); }
-    for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const a = r * (n + 1) + i, b = a + 1, d = a + n + 1; I.push(a, b, d, b, d + 1, d); } g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.frustumCulled = false; this.group.add(m);
-  }
-
   /** Walk graph: trench floors, plus the yard behind them. */
   _graph() {
     const N = this.nodes, add = (x, z, y, team, tag) => { N.push({ x, y, z, team, tag, e: [] }); return N.length - 1; }, link = (a, b) => { if (a === b || N[a].e.some((q) => q.n === b)) return; const d = Math.hypot(N[a].x - N[b].x, N[a].z - N[b].z); N[a].e.push({ n: b, d }); N[b].e.push({ n: a, d }); };
@@ -220,10 +217,11 @@ export class TrenchMap {
 
   update(dt, t, cam) {
     for (const d of this.doors) d.update(dt); if (this.waterMat) { this.waterMat.normalMap.offset; }
+    if (((this._f || 0) & 7) === 0) this.terrain.lod(cam, far0(this.quality.propDist)); this.deco?.forEach((f) => f(dt, t, cam));
     const far = this.quality.propDist; if (((this._f = (this._f || 0) + 1) & 15) === 0) for (const m of this.batch.meshes) { const c = m.userData.center, k = m.userData.mat, d = Math.hypot(c.x - cam.x, c.z - cam.z) + Math.max(0, cam.y - 40) * 0.2, small = k === 'reed' || k === 'wire'; m.visible = !m.userData.gone && d < (small ? far * 0.6 : k === 'bag' || k === 'wood' ? far : far * 1.8) + 50; }
   }
 }
-const P2 = V();
+const P2 = V(), far0 = (k) => 30 + k * 0.5;
 const lampGeo = () => (lampGeo.g ||= boxUV(cbox(0.5, 0.06, 0.12, 0.01), 1));
 
 /** Steel sliding door worked by big buttons inside and out. Closed doors keep shells and bullets out. */
@@ -237,4 +235,4 @@ export class BlastDoor {
   _place() { const p = this.st.pt(this.x - this.open * (this.w + 0.35), this.h / 2 + 0.02, this.z); this.mesh.position.copy(p); this.mesh.quaternion.copy(this.st.q); this.map.world.move(this.box, p.x, p.y, p.z, this.st.q); }
   update(dt) { if (this.open === this.target) return; const s = Math.sign(this.target - this.open); this.open = Math.min(1, Math.max(0, this.open + s * dt * 0.9)); this._place(); }
 }
-export { HX, HZ, Screen };
+export { HX, HZ, Screen, Site, TEAM };

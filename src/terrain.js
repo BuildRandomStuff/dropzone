@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { TEX } from './textures.js';
+import { outer } from './outland.js';
 import { clamp, clamp01, fbm, noise, smooth, rng, lerp } from './util.js';
 
 // Heightfield with sharp-walled trenches cut into it. Shells dig real craters in it at runtime.
-export const HX = 160, HZ = 260;            // half size of the playable map
+export const HX = 200, HZ = 300;            // half size of the playable map
 const W = HX * 2 + 1, L = HZ * 2 + 1, WALL = 0.3, CH = 40, SC = 8;
 const INFO = { d: 99, depth: 0, px: 0, pz: 0, seg: null, half: 1.25 };
 
@@ -23,7 +24,8 @@ export class Terrain {
     for (const s of c) { if (s === skip) continue; const t = clamp((x - s.ax) * s.dx + (z - s.az) * s.dz, 0, s.len), px = s.ax + s.dx * t, pz = s.az + s.dz * t, d = Math.hypot(x - px, z - pz); if (d < INFO.d) { INFO.d = d; INFO.px = px; INFO.pz = pz; INFO.depth = lerp(s.ad, s.bd, t / s.len); INFO.seg = s; INFO.half = s.half; } }
     return INFO;
   }
-  base(x, z) {
+  base(x, z) { return Math.abs(x) > HX || Math.abs(z) > HZ ? outer(this, x, z) : this.edge(x, z); }
+  edge(x, z) {
     const u = clamp(x + HX, 0, W - 1.001), v = clamp(z + HZ, 0, L - 1.001), i = u | 0, j = v | 0, fx = u - i, fz = v - j, k = j * W + i, H = this.H;
     return (H[k] * (1 - fx) + H[k + 1] * fx) * (1 - fz) + (H[k + W] * (1 - fx) + H[k + W + 1] * fx) * fz;
   }
@@ -35,7 +37,7 @@ export class Terrain {
     for (let j = 0; j < L; j++) {
       for (let i = 0; i < W; i++) {
         const x = i - HX, z = j - HZ, az = Math.abs(z), ax = Math.abs(x); let h = (fbm(x * 0.018 + 40, z * 0.018 + 40, 4, 11) - 0.5) * 6 + (fbm(x * 0.09 + 9, z * 0.09 + 9, 3, 12) - 0.5) * 1.1;
-        h *= 1 - 0.8 * smooth(135, 158, az) * (1 - smooth(110, 135, ax) * 0.6); h += smooth(134, 160, ax) * 13 * (0.6 + 0.6 * noise(z * 0.03, 3, 5)) + smooth(243, 260, az) * 9; this.H[j * W + i] = h;
+        h *= 1 - 0.8 * smooth(135, 158, az) * (1 - smooth(110, 135, ax) * 0.6); h += smooth(178, 200, ax) * 9 * (0.5 + 0.7 * noise(z * 0.03, 3, 5)) + smooth(290, 300, az) * 4; this.H[j * W + i] = h;
       }
       if (j % 12 === 0) yield { p: 0.3 * j / L, label: 'Shaping the front' };
     }
@@ -44,6 +46,7 @@ export class Terrain {
       if (d < ch.half * 2) this.H[j * W + i] = lerp(this.H[j * W + i], -D, 1 - smooth(ch.half * 0.35, ch.half * 1.7, d + noise(x * 0.3, z * 0.3, 8) * 1.2));
     }
     yield { p: 0.35 };
+    for (const f of opts.flats || []) { let y = 0, n = 0; for (let x = f.x0; x <= f.x1; x += 4) for (let z = f.z0; z <= f.z1; z += 4) { y += this.base(x, z); n++; } y /= n; f.y = y; for (let z = Math.max(-HZ, f.z0 - f.f); z <= Math.min(HZ, f.z1 + f.f); z++) for (let x = Math.max(-HX, f.x0 - f.f); x <= Math.min(HX, f.x1 + f.f); x++) { const d = Math.hypot(Math.max(f.x0 - x, x - f.x1, 0), Math.max(f.z0 - z, z - f.z1, 0)), k = (z + HZ) * W + x + HX; this.H[k] = lerp(y, this.H[k], smooth(0, f.f, d)); if (d < 1) this.mask[k] = 255; } }
     for (const p of opts.pads || []) { const y = this.base(p.x, p.z), r = p.r + p.f; for (let z = Math.ceil(p.z - r); z <= p.z + r; z++) for (let x = Math.ceil(p.x - r); x <= p.x + r; x++) { if (Math.abs(x) > HX || Math.abs(z) > HZ) continue; const d = Math.hypot(x - p.x, z - p.z), k = (z + HZ) * W + x + HX; this.H[k] = lerp(y, this.H[k], smooth(p.r, r, d)); if (d < p.r + 1) this.mask[k] = 255; } p.y = y; }
     for (const c of opts.craters || []) { this._dig(c.x, c.z, c.r, c.d, null); this.craters.push(c); }
     this.H0 = this.H.slice();
@@ -64,18 +67,26 @@ export class Terrain {
     const t = (this.cutTex = new THREE.DataTexture(d, w, h, THREE.RedFormat)); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true;
   }
   _hasTrench(x0, z0) { return this.segs.some((s) => Math.min(s.ax, s.bx) - 3 < x0 + CH && Math.max(s.ax, s.bx) + 3 > x0 && Math.min(s.az, s.bz) - 3 < z0 + CH && Math.max(s.az, s.bz) + 3 > z0); }
+  // ---- Distance: one light mesh stands in for every patch of ground that is far away ----
+  _farBuild() {
+    const Q = 16, n = Q + 1, per = n * n + 4 * n, N = this.chunks.length, g = new THREE.BufferGeometry(), at = (k, s) => { const b = new THREE.BufferAttribute(new Float32Array(N * per * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); }; at('position', 3); at('normal', 3); at('uv', 2); at('splat', 3); const I = (this.fI = []); for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) { const a = j * n + i; I.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); } for (let e = 0; e < 4; e++) for (let i = 0; i < Q; i++) { const ix = (k) => [k, Q * n + k, k * n, k * n + Q][e], a = ix(i), b = ix(i + 1), c = n * n + e * n + i, d = c + 1; I.push(a, b, c, b, d, c, a, c, b, b, c, d); }
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(N * I.length), 1)); this.far = { g, per, n, Q, key: '' }; this.chunks.forEach((c, i) => { c.i = i; this._farRow(c); }); const m = new THREE.Mesh(g, this.material('far')); m.frustumCulled = false; m.receiveShadow = false; g.setDrawRange(0, 0); this.group.add(m);
+  }
+  _farRow(c) { const F = this.far, s = CH / F.Q, A = F.g.attributes, B = c.g.attributes, n = F.n, o = c.i * F.per; for (const [k, w] of [['position', 3], ['normal', 3], ['uv', 2], ['splat', 3]]) { const D = A[k].array, S = B[k].array, cp = (to, i, j) => { const from = Math.round(j * s) * (CH + 1) + Math.round(i * s); for (let q = 0; q < w; q++) D[(o + to) * w + q] = S[from * w + q]; if (k === 'position' && to >= n * n) D[(o + to) * 3 + 1] -= 2.5; }; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) cp(j * n + i, i, j); for (let i = 0; i < n; i++) { cp(n * n + i, i, 0); cp(n * n + n + i, i, n - 1); cp(n * n + 2 * n + i, 0, i); cp(n * n + 3 * n + i, n - 1, i); } A[k].needsUpdate = true; } }
+  /** Swap patches between fine and light ground as you move. */
+  lod(cam, near) { const F = this.far; if (!F) return; let key = ''; const up = Math.max(0, cam.y - 30) * 0.8; for (const c of this.chunks) { const d = Math.hypot(Math.max(c.x0 - cam.x, cam.x - c.x0 - CH, 0), Math.max(c.z0 - cam.z, cam.z - c.z0 - CH, 0)) + up; c.mesh.visible = d < near + (c.mesh.visible ? 8 : 0); key += c.mesh.visible ? '1' : '0'; } if (key === F.key) return; F.key = key; const D = F.g.index.array; let k = 0; for (const c of this.chunks) if (!c.mesh.visible) { const o = c.i * F.per; for (const v of this.fI) D[k++] = v + o; } F.g.setDrawRange(0, k); F.g.index.needsUpdate = true; }
   material(cut) {
-    const m = new THREE.MeshStandardMaterial({ map: TEX.mud.map, normalMap: TEX.mud.normal, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.95, metalness: 0, envMapIntensity: 0.9 });
+    const m = new THREE.MeshStandardMaterial({ map: TEX.mud.map, normalMap: TEX.mud.normal, normalScale: new THREE.Vector2(1.25, 1.25), roughness: 0.95, metalness: 0, envMapIntensity: 1.0 });
     m.onBeforeCompile = (s) => {
       s.uniforms.tGrass = { value: TEX.grass.map }; s.uniforms.tNoise = { value: TEX.clouds }; if (cut) s.uniforms.tCut = { value: this.cutTex };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 splat; varying vec3 vSplat; varying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat=splat; vW=position.xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSplat; varying vec2 vW; uniform sampler2D tGrass; uniform sampler2D tNoise; float gWet;' + (cut ? '\nuniform sampler2D tCut;' : ''))
-        .replace('#include <clipping_planes_fragment>', cut ? `#include <clipping_planes_fragment>\nif(texture2D(tCut,vec2((vW.x+${HX}.0)/${HX * 2}.0,(vW.y+${HZ}.0)/${HZ * 2}.0)).r<0.5) discard;` : '#include <clipping_planes_fragment>')
-        .replace('#include <map_fragment>', `vec4 nz=texture2D(tNoise,vW*0.013); vec4 nf=texture2D(tNoise,vW*0.11); vec3 cm=texture2D(map,vMapUv).rgb; vec3 cm2=texture2D(map,vMapUv*0.23+0.37).rgb; cm=mix(cm,cm2,0.45)*1.5; vec3 cg=texture2D(tGrass,vW*0.55).rgb*1.5;
-          float gr=smoothstep(0.42,0.62,vSplat.x+(nf.g-0.5)*0.55); vec3 c=mix(cm,cg,gr)*(0.72+nz.g*0.56); gWet=clamp(vSplat.y+(nz.r-0.62)*1.1,0.0,1.0)*(1.0-gr*0.7); c*=mix(1.0,0.55,gWet); c*=vSplat.z; diffuseColor.rgb*=c;`)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,0.22,smoothstep(0.35,0.95,gWet));')
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),smoothstep(0.55,1.0,gWet)*0.75));');
-    }; m.customProgramCacheKey = () => 'ground' + (cut ? 1 : 0); return m;
+        .replace('#include <clipping_planes_fragment>', cut === true ? `#include <clipping_planes_fragment>\nif(texture2D(tCut,vec2((vW.x+${HX}.0)/${HX * 2}.0,(vW.y+${HZ}.0)/${HZ * 2}.0)).r<0.5) discard;` : '#include <clipping_planes_fragment>')
+        .replace('#include <map_fragment>', `vec4 nz=texture2D(tNoise,vW*0.013); vec4 nf=texture2D(tNoise,vW*0.11); vec3 cm=texture2D(map,vMapUv).rgb; vec3 cm2=texture2D(map,vMapUv*0.23+0.37).rgb; cm=mix(cm,cm2,0.45)*1.5; cm*=mix(vec3(0.74,0.7,0.68),vec3(1.16,1.04,0.9),smoothstep(0.3,0.7,nz.b)); cm=mix(cm,cm*vec3(0.86,0.94,0.8),smoothstep(0.45,0.7,nf.b)*0.6); float gp=texture2D(tNoise,vW*0.041+0.3).r; vec3 cg=texture2D(tGrass,vW*0.55).rgb*1.5;
+          float gr=smoothstep(0.42,0.62,vSplat.x+(nf.g-0.5)*0.55); vec3 c=mix(cm,cg,gr)*(0.72+nz.g*0.56); gWet=smoothstep(0.78,0.88,vSplat.y+(nz.r-0.55)*0.7+(gp-0.5)*0.75+(nf.r-0.5)*0.12+uDZ[4].y*0.1)*(1.0-gr*0.85); c*=mix(1.0,0.5,gWet)*(0.8+0.4*smoothstep(0.25,0.75,nf.g)); c*=vSplat.z; ${cut === 'far' ? `c*=mix(0.28,1.0,smoothstep(0.3,0.75,texture2D(tCut,vec2((vW.x+${HX}.0)/${HX * 2}.0,(vW.y+${HZ}.0)/${HZ * 2}.0)).r));` : ''} diffuseColor.rgb*=c;`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(0.97,0.74,uDZ[4].y),0.08,gWet);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),gWet*0.93));\n if(gWet>0.5&&uDZ[4].y>0.1){ vec2 rp=vW*2.6, ri=floor(rp), rf=fract(rp)-0.5; float rr=fract(sin(dot(ri,vec2(12.9,78.2)))*43758.5), ra=fract(uDZ[4].w*1.3+rr), rl=length(rf), rw=sin((rl-ra*0.5)*60.0)*smoothstep(0.09,0.0,abs(rl-ra*0.5))*(1.0-ra); normal=normalize(normal+(viewMatrix*vec4(rf.x,0.0,rf.y,0.0)).xyz*rw*1.1*uDZ[4].y*smoothstep(16.0,5.0,length(vViewPosition))); }\n{ float up=(vec4(normal,0.0)*viewMatrix).y, sn=uDZ[4].x*smoothstep(0.3,0.75,up+nf.r*0.35-gWet*0.25); diffuseColor.rgb=mix(diffuseColor.rgb*(1.0-0.22*uDZ[4].y),vec3(0.56,0.6,0.67)*(0.84+nf.g*0.25),sn); roughnessFactor=mix(roughnessFactor,0.85,sn); }');
+    }; m.customProgramCacheKey = () => 'ground' + cut; return m;
   }
 
   *buildMesh() {
@@ -90,7 +101,7 @@ export class Terrain {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * n * 2), 2)); g.setAttribute('splat', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
       const c = { g, x0, z0, mesh: null }; this._refresh(c, x0 - 1, z0 - 1, x0 + CH + 1, z0 + CH + 1); g.computeBoundingSphere(); g.boundingSphere.radius += 3; const m = (c.mesh = new THREE.Mesh(g, this._hasTrench(x0, z0) ? matCut : mat)); m.receiveShadow = true; m.matrixAutoUpdate = false; this.group.add(m); this.chunks.push(c); yield { p: 0.45 + 0.55 * this.chunks.length / (nx * nz), label: 'Digging trenches' };
     }
-    void R;
+    this._farBuild(); void R;
   }
   _refresh(c, xa, za, xb, zb) {
     const p = c.g.attributes.position.array, N = c.g.attributes.normal.array, U = c.g.attributes.uv.array, S = c.g.attributes.splat.array, n = CH + 1;
@@ -98,10 +109,10 @@ export class Terrain {
       const x = p[k * 3], z = p[k * 3 + 2]; if (x < xa || x > xb || z < za || z > zb) continue; p[k * 3 + 1] = this.base(x, z); const t = this.trench(x, z), d = t.d, half = t.half;
       let nx = this.base(x - 0.6, z) - this.base(x + 0.6, z), nz = this.base(x, z - 0.6) - this.base(x, z + 0.6), ny = 1.2; const l = Math.hypot(nx, ny, nz); N[k * 3] = nx / l; N[k * 3 + 1] = ny / l; N[k * 3 + 2] = nz / l;
       U[k * 2] = x * 0.42; U[k * 2 + 1] = z * 0.42; const az = Math.abs(z), ax = Math.abs(x), lap = this.base(x - 2, z) + this.base(x + 2, z) + this.base(x, z - 2) + this.base(x, z + 2) - 4 * this.base(x, z), si = clamp(Math.round(z) + HZ, 0, L - 1) * W + clamp(Math.round(x) + HX, 0, W - 1), sc = this.scorch[si] / 255;
-      let grass = smooth(80, 132, az) * 0.62 + smooth(92, 126, ax) * 0.75 - (d < half + 2.5 ? 0.7 : 0) - sc - (this.mask[si] && d > 4 ? 0.35 : 0); grass += (noise(x * 0.05, z * 0.05, 31) - 0.5) * 0.5;
+      let grass = smooth(80, 132, az) * 0.62 + smooth(92, 126, ax) * 0.8 - (d < half + 2.5 ? 0.7 : 0) - sc - (this.mask[si] && d > 4 ? 0.35 : 0); grass += (noise(x * 0.05, z * 0.05, 31) - 0.5) * 0.5;
       S[k * 3] = clamp01(grass); S[k * 3 + 1] = clamp01(0.3 + lap * 0.45 - (nz * nz + nx * nx) * 0.3); S[k * 3 + 2] = clamp(1 - Math.max(0, lap) * 0.13, 0.6, 1) * (1 - sc * 0.5);
     }
-    for (const k of ['position', 'normal', 'splat', 'uv']) c.g.attributes[k].needsUpdate = true;
+    for (const k of ['position', 'normal', 'splat', 'uv']) c.g.attributes[k].needsUpdate = true; if (this.far) this._farRow(c);
   }
   crater(x, z, r, depth, limit = 1.1) {
     if (Math.abs(x) > HX - 4 || Math.abs(z) > HZ - 4) return; this._dig(x, z, r, depth, limit); const R = r * 1.7 + 2.5; for (const c of this.chunks) if (x + R > c.x0 - 1 && x - R < c.x0 + CH + 1 && z + R > c.z0 - 1 && z - R < c.z0 + CH + 1) this._refresh(c, x - R, z - R, x + R, z + R);

@@ -18,6 +18,10 @@ button{font:700 24px/1 inherit;font-family:inherit;padding:18px 30px;border:2px 
 button.alt{background:transparent;color:#ffb648}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button.small{font-size:18px;padding:12px 18px}
+.me{align-items:center}.me label{font-weight:700}
+#name{font:700 20px/1 inherit;font-family:inherit;width:9em;padding:12px 14px;border:2px solid #6b7156;background:#14170f;color:#e9e2cf}
+#name:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #note{color:#a9a38e;font-size:16px;min-height:1.4em}
 #hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000}
 #hud .x{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008}
@@ -34,6 +38,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <h1>DROP<wbr>ZONE</h1>
 <p>Jump from the plane, land in the trenches, steal the launch code. Best on a Quest 3 or 3S, straight from the headset browser.</p>
 <div class="row"><button id="vr" disabled>Enter VR</button><button id="flat" class="alt" disabled>Play with mouse</button></div>
+<div class="row me"><label for="name">Your name</label><input id="name" maxlength="12" autocomplete="off" spellcheck="false"><button id="voice" class="alt small">Turn on voice chat</button></div>
 <div id="note" role="status">Loading</div>
 </main>
 <script type="module" src="./src/main.js"></script>

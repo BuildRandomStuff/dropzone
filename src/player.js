@@ -5,13 +5,13 @@ import { tmpBoxes } from './physics.js';
 import { V, clamp, clamp01, damp, angDiff, lerp } from './util.js';
 
 const HAND_R = 0.055, HEAD_R = 0.17, BODY_R = 0.19, BODY_Y = -0.43, ARM = 1.05, GRAV = 9.8, MAX_JUMP = 7.6, JUMP_MUL = 1.15, MIN_JUMP = 0.45;
-const d1 = V(), d2 = V(), n1 = V(), f1 = V(), mv = V(), UP = V(0, 1, 0), m4 = new THREE.Matrix4();
+const d1 = V(), d2 = V(), n1 = V(), f1 = V(), mv = V(), PIVOT = V(), UP = V(0, 1, 0), m4 = new THREE.Matrix4();
 
-export const HOLSTER = { hipL: [-0.23, -0.52, 0.02], hipR: [0.23, -0.52, 0.02], backR: [0.17, -0.06, 0.2], backL: [-0.17, -0.06, 0.2], chest: [0, -0.31, -0.17] };
+export const HOLSTER = { hipL: [-0.23, -0.52, 0.02], hip: [0.23, -0.5, 0.02], backR: [0.17, -0.06, 0.2], backL: [-0.17, -0.06, 0.2], chest: [0, -0.31, -0.17], knife: [-0.17, -0.27, -0.15] };
 
 export class Player {
   constructor(scene, camera, input, audio) {
-    this.input = input; this.audio = audio; this.camera = camera; this.rig = new THREE.Group(); this.rig.add(camera); scene.add(this.rig); this.world = null; this.vel = V(); this.head = V(); this.headQ = new THREE.Quaternion(); this.fwd = V(0, 0, -1); this.yaw = 0; this.bodyYaw = 0;
+    this.isPlayer = true; this.parts = { open: [], closed: [] }; this.input = input; this.audio = audio; this.camera = camera; this.rig = new THREE.Group(); this.rig.add(camera); scene.add(this.rig); this.world = null; this.vel = V(); this.head = V(); this.headQ = new THREE.Quaternion(); this.fwd = V(0, 0, -1); this.yaw = 0; this.bodyYaw = 0;
     this.hands = [0, 1].map(() => ({ raw: V(), pos: V(), last: V(), q: new THREE.Quaternion(), touch: false, was: false, vel: V(), prev: V(), held: null, fist: 0, model: null })); this.hist = []; this.mode = 'ground'; this.grounded = false; this.hp = 100; this.dead = false; this.regen = 0; this.hurt = 0; this.daze = 0; this.fade = 1; this.fadeTo = 0; this.fadeCol = 0; this.fadeRate = 2.5; this.turnReady = true; this.snap = true; this.bounds = null; this.airTime = 0; this.speedScale = 1;
     this._overlay(scene); this._body(scene);
   }
@@ -45,7 +45,8 @@ export class Player {
   }
   _turn() {
     const s = this.input.hands[1].sx; if (!this.input.xr || this.noTurn) return; if (Math.abs(s) < 0.4) this.turnReady = true; let a = 0; if (this.snap) { if (Math.abs(s) > 0.7 && this.turnReady) { a = -Math.sign(s) * Math.PI / 6; this.turnReady = false; } } else if (Math.abs(s) > 0.2) a = -s * 0.035; if (!a) return;
-    d1.copy(this.head); this.yaw += a; this.bodyYaw += a; for (const h of this.hands) for (const v of [h.last, h.pos, h.prev]) v.sub(d1).applyAxisAngle(UP, a).add(d1); this._sync(); d2.subVectors(d1, this.head); this.rig.position.add(d2); this.vel.applyAxisAngle(UP, a); for (const x of this.hist) x.v.applyAxisAngle(UP, a); this._sync();
+    const pv = PIVOT.copy(this.head); this.yaw += a; this.bodyYaw += a; for (const h of this.hands) for (const v of [h.last, h.pos, h.prev]) v.sub(pv).applyAxisAngle(UP, a).add(pv); this._sync(); this.rig.position.add(d2.subVectors(pv, this.head)); // _sync uses d1, so the pivot needs its own vector
+    this.vel.applyAxisAngle(UP, a); for (const x of this.hist) x.v.applyAxisAngle(UP, a); this._sync();
   }
 
   /** Arm locomotion: hands that touch something stay put, and your body moves instead. */
@@ -67,7 +68,7 @@ export class Player {
   }
   _bounds() { const b = this.bounds, dx = clamp(this.head.x, -b.x, b.x) - this.head.x, dz = clamp(this.head.z, -b.z, b.z) - this.head.z; if (dx || dz) { this.rig.position.x += dx; this.rig.position.z += dz; if (dx) this.vel.x = 0; if (dz) this.vel.z = 0; this._sync(); } }
 
-  damage(n, o = {}) { if (this.dead || this.god) return; this.hp -= n; this.regen = 7; this.hurt = Math.min(1, this.hurt + n / 60 + 0.15); this.input.buzz(0, 0.7, 80); this.input.buzz(1, 0.7, 80); this.audio.play('flesh', { gain: 0.8 }); if (this.hp <= 0) { this.hp = 0; this.dead = true; this.onDeath?.(o); } }
+  damage(n, o = {}) { if (this.dead || this.god) return; this.hp -= n; this.regen = 7; this.hurt = Math.min(1, this.hurt + n / 60 + 0.15); this.input.buzz(0, 0.7, 80); this.input.buzz(1, 0.7, 80); this.audio.play('flesh', { gain: 0.8 }); if (this.hp <= 0) { this.hp = 0; this.last = o; this.dead = true; this.onDeath?.(o); } }
   heal() { this.hp = 100; this.dead = false; this.hurt = 0; this.daze = 0; }
   fadeOut(col = 0, rate = 3) { this.fadeCol = col; this.fadeTo = 1; this.fadeRate = rate; }
   fadeIn(rate = 1.6) { this.fadeTo = 0; this.fadeRate = rate; }
@@ -86,9 +87,9 @@ export class Player {
     this.look = { jacket: 'plain', gloves: 'plain', helmet: 'plain', jacketColor: '#4d5338', glovesColor: '#2b2b2a' }; this.clothMat = new THREE.MeshLambertMaterial({ map: TEX.fabric.map, normalMap: TEX.fabric.normal, color: 0x4d5338 }); this.gloveMat = new THREE.MeshLambertMaterial({ map: TEX.fabric.map, color: 0x2b2b2a }); this.gearMat = new THREE.MeshLambertMaterial({ map: TEX.fabric.map, vertexColors: true });
     const c = (w, h, d, x, y, z, col, r = 0.03) => paint(cbox(w, h, d, r), col).translate(x, y, z), sh = 0x34372a, dk = 0x23241f;
     this.torso = new THREE.Group(); const cloth = boxUV(merge([cbox(0.36, 0.3, 0.2, 0.06).translate(0, -0.33, 0.04), cbox(0.31, 0.16, 0.18, 0.05).translate(0, -0.53, 0.04), tube(0.075, 0.09, 0.08, 10).rotateX(Math.PI / 2).translate(0, -0.165, 0.04)]), 3), gear = boxUV(merge([c(0.33, 0.26, 0.05, 0, -0.35, -0.075, sh), c(0.33, 0.28, 0.05, 0, -0.34, 0.15, sh), c(0.07, 0.05, 0.24, -0.12, -0.185, 0.04, dk), c(0.07, 0.05, 0.24, 0.12, -0.185, 0.04, dk), ...[-0.1, 0, 0.1].map((x) => c(0.085, 0.12, 0.045, x, -0.4, -0.115, dk, 0.012)), c(0.33, 0.05, 0.21, 0, -0.57, 0.04, dk, 0.015), c(0.05, 0.16, 0.12, -0.19, -0.6, 0.02, dk, 0.012), c(0.04, 0.17, 0.06, 0.19, -0.6, 0.02, 0x4a3322, 0.012), c(0.05, 0.07, 0.03, -0.12, -0.27, -0.105, 0x171816, 0.01)]), 3);
-    const a = new THREE.Mesh(cloth, this.clothMat), b = new THREE.Mesh(gear, this.gearMat); a.castShadow = b.castShadow = true; this.torso.add(a, b); scene.add(this.torso); this.arms = [0, 1].map(() => { const u = new THREE.Mesh(boxUV(tube(0.043, 0.056, 1, 10), 3), this.clothMat), f = new THREE.Mesh(boxUV(merge([tube(0.034, 0.045, 1, 10), tube(0.041, 0.041, 0.08, 10).translate(0, 0, -0.44)]), 3), this.clothMat); u.castShadow = f.castShadow = true; scene.add(u, f); return { u, f }; });
+    const a = new THREE.Mesh(cloth, this.clothMat), b = new THREE.Mesh(gear, this.gearMat); a.castShadow = b.castShadow = true; this.torso.add(a, b); scene.add(this.torso); Object.assign(this.parts, { cloth, gear, up: boxUV(tube(0.043, 0.056, 1, 10), 3), fore: boxUV(merge([tube(0.034, 0.045, 1, 10), tube(0.041, 0.041, 0.08, 10).translate(0, 0, -0.44)]), 3) }); this.arms = [0, 1].map(() => { const u = new THREE.Mesh(this.parts.up, this.clothMat), f = new THREE.Mesh(this.parts.fore, this.clothMat); u.castShadow = f.castShadow = true; scene.add(u, f); return { u, f }; });
     const fingers = (curl, s) => { const p = [cbox(0.03, 0.082, 0.09, 0.012).translate(-s * 0.004, 0, 0.0)]; for (let i = 0; i < 4; i++) { let y = 0.032 - i * 0.021, z = -0.045, a = 0, x = -s * 0.004; for (const l of [0.034, 0.026, 0.02]) { a += curl * (l > 0.03 ? 1.2 : 1.5); const g = cbox(0.018, 0.018, l + 0.007, 0.005); g.rotateY(s * a); p.push(g.translate(x - s * Math.sin(a) * l * 0.5, y, z - Math.cos(a) * l * 0.5)); x -= s * Math.sin(a) * l; z -= Math.cos(a) * l; } } const t = cbox(0.021, 0.021, 0.062, 0.006); t.rotateX(0.7 - curl * 0.5); t.rotateY(s * (0.2 + curl * 0.5)); p.push(t.translate(-s * (0.014 + curl * 0.012), 0.05, -0.028)); p.push(tube(0.031, 0.036, 0.05, 10).translate(0, 0, 0.062)); return boxUV(merge(p), 5); };
-    this.hands.forEach((h, i) => { h.model = new THREE.Group(); const s = i ? 1 : -1; h.open = new THREE.Mesh(fingers(0.18, s), this.gloveMat); h.closed = new THREE.Mesh(fingers(1.05, s), this.gloveMat); h.open.castShadow = h.closed.castShadow = true; h.model.add(h.open, h.closed); scene.add(h.model); });
+    this.hands.forEach((h, i) => { h.model = new THREE.Group(); const s = i ? 1 : -1; h.open = new THREE.Mesh(fingers(0.18, s), this.gloveMat); h.closed = new THREE.Mesh(fingers(1.05, s), this.gloveMat); this.parts.open[i] = h.open.geometry; this.parts.closed[i] = h.closed.geometry; h.open.castShadow = h.closed.castShadow = true; h.model.add(h.open, h.closed); scene.add(h.model); });
   }
   dress(look) { // look: {jacket:{color,pattern}, gloves:{...}}
     for (const [k, mat] of [['jacket', this.clothMat], ['gloves', this.gloveMat]]) { const l = look[k]; if (!l) continue; const p = l.pattern && PATTERNS[l.pattern] ? pattern(l.pattern) : null; mat.map = p || TEX.fabric.map; mat.color.set(p ? 0xffffff : l.color); mat.emissive.set(p && PATTERNS[l.pattern].glow ? 0xffffff : 0); mat.emissiveMap = p && PATTERNS[l.pattern].glow ? p : null; mat.emissiveIntensity = 0.4; mat.needsUpdate = true; }

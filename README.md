@@ -4,9 +4,24 @@ A VR war game that runs in a headset browser. Made for Quest 3 and 3S. No instal
 
 **Play:** https://buildrandomstuff.github.io/dropzone/ (needs GitHub Pages turned on: Settings, Pages, Deploy from a branch, `main`, `/ (root)`)
 
-## The war so far: The Trenches
+## Play with friends
 
-Jump out of the plane, parachute in, and steal the launch code from the pinboard at the back of the enemy bunker. Carry it home, type it on the computer in your command bunker, and get clear.
+1. On the board by the front of the plane, type any code of 3 to 8 letters or numbers and press **CREATE**.
+2. Friends open the same link, type the same code and press **JOIN**. They appear in the plane with you. Up to 6 players.
+3. The host picks the mode:
+   - **Co-op:** everyone together against the soldiers.
+   - **PvP:** green against red. Press a team name to join it. The host can turn the computer soldiers on or off.
+4. Open the ramp. After a ten second countdown everyone jumps at the same moment.
+
+Headsets connect straight to each other. PeerJS's free public server is only used to introduce them. Some school, work and hotel networks block this.
+
+For voice, press **Turn on voice chat** on the start page before you enter VR. In the plane everyone hears everyone. In a PvP battle you only hear your own team.
+
+## The Trenches
+
+Parachute in and steal the launch code from the pinboard at the back of the enemy bunker. Carry it home, type it on the computer in your command bunker, and get clear.
+
+In PvP both teams have a code to steal. Kill the thief and touch the dropped sheet to send yours home. If they start a launch, type their code first to overrule it.
 
 ## Headset controls
 
@@ -14,26 +29,42 @@ Jump out of the plane, parachute in, and steal the launch code from the pinboard
 | --- | --- |
 | Move | Push off the ground and walls with your hands |
 | Turn | Right stick |
-| Draw a gun | Reach over your shoulder, squeeze grip |
+| Draw a gun | Pistol on your right hip, one gun behind each shoulder. Reach and squeeze grip |
+| Carry more | Take guns from the rack in the plane or your armoury. Three at most: a pistol and two others |
 | Reload | Grab a magazine from your left hip, knock the old one out with it, push it in, pull the charging handle |
-| Knife | Right hip |
+| Knife | Left side of your chest |
 | Grenade | Y, lift it to your mouth, trigger to pull the pin, squeeze grip, throw |
 | Parachute | Grab your chest strap or press A |
 | Vehicles | Grab the levers. B gets you out |
 | Health, coins, settings | Turn your left wrist toward your face |
 
+## Planes
+
+Go into your command bunker and touch a plane on the board next to the code computer. You start in the air, far behind your lines, and fly in. The right stick steers and the left stick sets the speed. Press B to jump out.
+
+| Plane | What it does |
+| --- | --- |
+| Razor | Mach 2 fighter with a cannon and homing missiles |
+| Ox | Slow gunship that circles by itself while you aim the side guns |
+| Owl | Marks enemies for your team, calls in shells, has a machine gun |
+| Manta | Stealth bomber that flak cannot see |
+
+## Weather and looks
+
+The board in the middle of the plane has seven kinds of weather, sliders for rain, fog, lightning and wind, and picture filters. They are on your wrist tablet during a battle too. The host sets the weather for everyone. Picture settings are only yours.
+
 ## Solo test mode
 
-On the keypad in the plane, type **1942** and press GO. No enemy soldiers and no enemy tank. Shells, guns, bunkers, vehicles, the code and the launch all still work.
+On the keyboard in the plane, type **1942** and press CREATE. No enemy soldiers, tanks or fighters. Everything else still works.
 
 ## Run it yourself
 
 `npm start`, then open http://localhost:8080. There is no build step.
 
-`npm install` then `npm test` plays the game inside a virtual headset (needs Playwright with Chromium).
+`npm install` then `npm test` plays the game inside a virtual headset, and plays online with two browsers (needs Playwright with Chromium).
 
 ## Not built yet
 
-Online play with friends, voice chat, the planes, and the other maps.
+A public list of open games, and the other maps.
 
-three.js is included under the MIT licence.
+three.js and PeerJS are included under the MIT licence.
