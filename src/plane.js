@@ -15,7 +15,7 @@ import { DIFF, nextDiff } from './rules.js';
 import { V, clamp, rand, damp, smooth } from './util.js';
 
 const q = new THREE.Quaternion(), a = V();
-export const MAPS = [{ id: 'trenches', name: 'THE TRENCHES', sub: 'Steal the code. Launch the nuke.', on: true }, { id: 'ship', name: 'IRON TIDE', sub: 'Sink their battleship.', on: true }, { id: 'forest', name: 'BLACKWOOD', sub: 'Deep forest' }, { id: 'city', name: 'RUINED CITY', sub: 'Shut down the robot factory.', on: true }, { id: 'snow', name: 'WHITE PEAK', sub: 'Bury their camp in snow.', on: true }, { id: 'desert', name: 'DUST BASE', sub: 'Sandstorms and tanks' }];
+export const MAPS = [{ id: 'trenches', name: 'THE TRENCHES', sub: 'Steal the code. Launch the nuke.', on: true }, { id: 'ship', name: 'IRON TIDE', sub: 'Sink their battleship.', on: true }, { id: 'forest', name: 'BLACKWOOD', sub: 'New every time. Find the core.', on: true }, { id: 'city', name: 'RUINED CITY', sub: 'Shut down the robot factory.', on: true }, { id: 'snow', name: 'WHITE PEAK', sub: 'Bury their camp in snow.', on: true }, { id: 'desert', name: 'DUST BASE', sub: 'New every time. Push the crawler.', on: true }];
 
 /** A row of guns you can take. Used in the plane and in each armoury. */
 export class GunRack {
@@ -95,7 +95,7 @@ export class Plane {
   }
   /** Pick where to jump. Online the host chooses for everyone. */
   setMap(id, net) { const g = this.g; if (!MAPS.some((m) => m.id === id && m.on)) return; if (!net) { if (this.rampTo) { g.say('The ramp is already open'); return; } if (g.net.guest) { g.say('The host picks the map'); return; } } if (this.map === id) return; this.map = id; g.tries = 1; this.mapP.redraw(); if (!net) { const m = MAPS.find((k) => k.id === id); g.audio.play('good', { gain: 0.5, ui: true }); g.say(m.name, 2.5, false, m.sub); if (g.net.host) g.net.sendTeams(); } }
-  toggleRamp() { const g = this.g, N = g.net; if (this.rampTo) return; if (N.guest) { N.tell('rampq'); g.say('Ramp signal sent', 1.5); return; } g.matchCode = String(Math.floor(rand(10000, 99999))); if (N.host) N.tell('ramp', { mc: g.matchCode, test: g.test, mp: this.map }); this.goRamp(N.host && N.mates.size ? 10 : 0); }
+  toggleRamp() { const g = this.g, N = g.net; if (this.rampTo) return; if (N.guest) { N.tell('rampq'); g.say('Ramp signal sent', 1.5); return; } g.matchCode = String(Math.floor(rand(10000, 99999))); this.seed = 1 + Math.floor(Math.random() * 1e6); if (N.host) N.tell('ramp', { mc: g.matchCode, test: g.test, mp: this.map, sd: this.seed }); this.goRamp(N.host && N.mates.size ? 10 : 0); }
   /** Lower the ramp. With friends aboard, a countdown sends everyone out at the same moment. */
   goRamp(sec) { const g = this.g; if (this.rampTo) return; this.rampTo = 1; this.jumpT = sec; this.beep = 99; g.audio.play('radio', { gain: 0.7, ui: true }); g.audio.play('steam', { pos: V(0, 0, 7), gain: 0.8, rate: 0.6 }); if (sec) g.say('STAND BY', 3, true, 'Everyone jumps together in ' + Math.round(sec)); else { this._green(); g.say('GREEN LIGHT', 3, true, 'Jump when you are ready'); } this.mapP.redraw(); g.prepare(this.map); }
   _green() { this._sign('GREEN LIGHT', '#58ff7a'); for (const b of this.bulb) b.material.color.set(0x38ff62); this.red.color.set(0xa8ffb8); }
