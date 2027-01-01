@@ -23,7 +23,7 @@ button.small{font-size:18px;padding:12px 18px}
 .me{align-items:center}.me label{font-weight:700}
 #name{font:700 20px/1 inherit;font-family:inherit;width:9em;padding:12px 14px;border:2px solid #6b7156;background:#14170f;color:#e9e2cf}
 #name:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#ai{max-width:46em;color:#cfc8b2;font-size:16px}#ai summary{cursor:pointer;font-weight:700;font-size:18px;padding:6px 0}#ai p{font-size:16px;margin:8px 0}#ai .fine{color:#a9a38e;font-size:14px}#ai-key{font:16px/1 monospace;width:16em;max-width:100%;padding:12px 14px;border:2px solid #6b7156;background:#14170f;color:#e9e2cf}#ai-key:focus-visible,#ai summary:focus-visible{outline:3px solid #fff;outline-offset:3px}#ai-note{min-height:1.4em}
+#ai{max-width:58em;color:#cfc8b2;font-size:16px}#ai summary{cursor:pointer;font-weight:700;font-size:18px;padding:6px 0}#ai p{font-size:16px;margin:8px 0}#ai .fine{color:#a9a38e;font-size:14px}#ai-code{font:700 18px/1 monospace;text-transform:uppercase;width:7em;padding:12px 14px;border:2px solid #6b7156;background:#14170f;color:#e9e2cf}#ai-key{font:16px/1 monospace;width:16em;max-width:100%;padding:12px 14px;border:2px solid #6b7156;background:#14170f;color:#e9e2cf}#ai-key:focus-visible,#ai summary:focus-visible{outline:3px solid #fff;outline-offset:3px}#ai-note{min-height:1.4em}
 #note{color:#a9a38e;font-size:16px;min-height:1.4em}
 #hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000}
 #hud .x{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008}
@@ -43,7 +43,9 @@ button.small{font-size:18px;padding:12px 18px}
 <div class="row me"><label for="name">Your name</label><input id="name" maxlength="12" autocomplete="off" spellcheck="false"><button id="voice" class="alt small">Turn on voice chat</button></div>
 <details id="ai"><summary id="ai-sum">Let ChatGPT command the enemy</summary>
 <p>Needs your own OpenAI API key. ChatGPT then plans the enemy attacks and talks to you over the radio. A battle asks it about 20 short questions, which costs you around one cent.</p>
-<form class="row me" onsubmit="return false"><label for="ai-key">API key</label><input id="ai-key" type="password" autocomplete="off" spellcheck="false"><button id="ai-try" type="button" class="alt small">Save and test</button><button id="ai-del" type="button" class="alt small" hidden>Remove key</button></form>
+<form class="row me" onsubmit="return false"><label for="ai-key">API key</label><input id="ai-key" type="password" autocomplete="off" spellcheck="false"><button id="ai-try" type="button" class="alt small">Save and test</button><button id="ai-on" type="button" class="small" hidden></button><button id="ai-del" type="button" class="alt small" hidden>Remove key</button></form>
+<form class="row me" onsubmit="return false"><button id="ai-send" type="button" class="alt small" hidden>Send key to my headset</button><label for="ai-code">Headset: code from your computer</label><input id="ai-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="ai-get" type="button" class="alt small">Get key</button></form>
+<p>No typing in the headset: open this page on your computer, paste the key there, and press Send key to my headset. Then type the short code here in the headset.</p>
 <p class="fine">The key stays in this browser and is only sent to OpenAI. Your friends never get it. Use a key made just for this game, with a spending limit, and not on a shared computer.</p>
 <div id="ai-note" role="status"></div></details>
 <div id="note" role="status">Loading</div>

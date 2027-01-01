@@ -4,7 +4,7 @@
   Every so often the battle is described in a few numbers, and ChatGPT picks orders from a fixed list. The soldiers
   carry them out. No answer, a wrong key or no internet: the built-in commander just carries on.
 */
-const URL0 = 'https://api.openai.com/v1/', KEY = 'dropzone.ai.key', MODEL = 'dropzone.ai.model', EVERY = 42, MOST = 24, WAIT = 9000;
+const URL0 = 'https://api.openai.com/v1/', KEY = 'dropzone.ai.key', OFF = 'dropzone.ai.off', MODEL = 'dropzone.ai.model', EVERY = 42, MOST = 24, WAIT = 9000;
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* storage blocked */ } return v || ''; };
 /** Small, quick models first. Models get retired, so the choice is made from what the key can really use. */
 const LIKE = [/^gpt-[\d.]+-luna$/, /^gpt-[\d.]+-nano$/, /^gpt-[\d.]+-mini$/, /^gpt-[\d.]+-terra$/, /^gpt-4o-mini$/, /^gpt-[\d.]+$/], num = (s) => parseFloat(s.slice(4)) || 0;
@@ -18,7 +18,10 @@ const ROLE = 'You command the enemy army in a war game. You are cold, clever and
 export class Brain {
   constructor(g) { this.g = g; this.reset(); this.state = this.key ? 'ready' : 'off'; this.total = 0; }
   get key() { return store(KEY); }
-  get on() { return !!this.key && this.state !== 'bad'; }
+  /** The switch on the start page and on your watch. The key stays saved while it is off. */
+  get want() { return !store(OFF); }
+  set want(v) { store(OFF, v ? '' : '1'); if (!v) { this.busy?.abort(); this.busy = null; } else { this.fails = 0; if (this.state === 'bad') this.state = 'ready'; } }
+  get on() { return !!this.key && this.want && this.state !== 'bad'; }
   reset() { this.t = 12; this.n = 0; this.log = []; this.busy = null; this.fails = 0; this.was = null; this.orders = null; this.line = ''; }
   /** Save or remove the key. */
   setKey(k) { this.busy?.abort(); this.busy = null; store(KEY, k.trim()); store(MODEL, ''); this.fails = 0; this.state = k.trim() ? 'ready' : 'off'; }
@@ -43,7 +46,7 @@ export class Brain {
   update(dt) {
     const g = this.g, k = g.army.cmd.S.find((q) => q.team === 1); if (!this.on || g.net.guest || g.phase !== 'war' || g.test || g.zomb || !k || this.n >= MOST || this.fails > 2) return; if ((this.t -= dt) > 0 || this.busy || !k.chief) return;
     this.t = EVERY; this.n++; const ctl = (this.busy = new AbortController()), M = g.map, to = setTimeout(() => ctl.abort(), WAIT);
-    this._orders(this.report(), ctl).then((o) => { if (g.map !== M || g.phase !== 'war') return; this.fails = 0; this.state = 'ready'; this.obey(o, k); }).catch((e) => { this.fails++; if (e.status === 401) this.state = 'bad'; if (this.fails === 3 || e.status === 401) g.say('CHATGPT IS OFF THE AIR', 3, false, this.why(e) + '. The usual commander takes over'); }).finally(() => { clearTimeout(to); if (this.busy === ctl) this.busy = null; });
+    this._orders(this.report(), ctl).then((o) => { if (g.map !== M || g.phase !== 'war' || !this.want) return; this.fails = 0; this.state = 'ready'; this.obey(o, k); }).catch((e) => { if (!this.want) return; this.fails++; if (e.status === 401) this.state = 'bad'; if (this.fails === 3 || e.status === 401) g.say('CHATGPT IS OFF THE AIR', 3, false, this.why(e) + '. The usual commander takes over'); }).finally(() => { clearTimeout(to); if (this.busy === ctl) this.busy = null; });
   }
   obey(o, k) { const g = this.g; this.orders = o; k.plan = { ...o, t: g.time + 75 }; if (o.when === 'now') k.next = Math.min(k.next, 2); else if (o.when === 'wait') k.next = Math.max(k.next, 30); if (o.radio && k.chief) { this.line = o.radio; k.chief.point = 2; g.audio.play('radio', { gain: 0.5, rate: 0.78, ui: true }); g.say('ENEMY COMMANDER', 5, false, o.radio); g.net.tell('say', { a: 'ENEMY COMMANDER', s: 5, b: false, c: o.radio, m: 0 }); } }
   stop() { this.busy?.abort(); this.reset(); }

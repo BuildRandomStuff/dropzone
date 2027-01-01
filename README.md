@@ -156,6 +156,9 @@ Planes and helicopters carry limited fuel, rounds, missiles and bombs. When you 
 - **In the hand:** after two hits you move a little slower until you use a stim or respawn.
 - **In the head:** you are out at once.
 - **Stims:** you start with two. One gives you full health, grows lost arms back and lets you shrug off most damage for ten seconds. Get more at your base or from a supply crate.
+- **Grenades:** you carry two, and they clear a wide circle. Get more at your base or from a supply crate.
+- **Bipods:** the Mauler 249, Buzzsaw 42, Longbow 98 and Reaper .50 have legs. Rest the front of the gun on sandbags, a wall, a window or the ground and they swing down by themselves. The gun then hardly kicks and one hand is enough. Lift it to move on.
+- **Shells:** the enemy guns aim at you now and then, mostly to your left or right. Sometimes one lands right beside you and only leaves your ears ringing.
 
 ## During a battle
 
@@ -169,7 +172,7 @@ Raise an empty hand to your brow to salute (N on a keyboard). The men near you a
 
 Nothing floats in the air to show you the way. Coloured smoke burns where it matters: amber is the job, green is yours, red is theirs, white belongs to nobody and blue is supplies. The compass on your watch shows the same colours, and your squad calls out the enemies they see. Supply crates stay for the whole battle.
 
-Every so often something extra happens: a supply drop, ground to hold, an enemy ace to shoot down, an officer to hunt, or a charge to stop. Each one pays coins.
+Every so often something extra happens: a supply drop, ground to hold, an enemy ace to shoot down, an officer to hunt, or a charge to stop. Each one pays coins. Every second one is a supply drop.
 
 Kills in one life earn rewards: scouts who call out enemies at 3, artillery at 5, an air strike at 8, and at 12 you take half damage and deal double for a minute. Kills and wins also raise your rank, and medals are handed out after each battle. Coins only buy looks.
 
@@ -183,6 +186,8 @@ Kills in one life earn rewards: scouts who call out enemies at 3, artillery at 5
 ## ChatGPT as the enemy commander
 
 On the start page, open **Let ChatGPT command the enemy** and paste your own OpenAI API key. ChatGPT then reads a short battle report about every 40 seconds, chooses where the next platoon attacks, and talks to you over the radio. With friends, only the host needs a key.
+
+You do not have to type the key in the headset. Save it on your computer, press **Send key to my headset**, and type the short code on the headset's start page. The key goes straight from one browser to the other, encrypted, and the code works once. Turn ChatGPT on or off on the start page or on your watch under Settings.
 
 The key is kept in that browser and is only sent to OpenAI. Anyone who uses the same browser can use it, so make a key just for this game and give it a spending limit. Without a key, or when OpenAI does not answer, the built-in commander leads the enemy.
 
