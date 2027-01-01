@@ -98,13 +98,15 @@ A giant crawler stands between the two camps, and the desert around it is differ
 | Carry more | Take guns from the rack in the plane or your armoury. Three at most: a pistol and two others |
 | Reload | Grab a magazine from your left hip, knock the old one out with it, push it in, pull the charging handle |
 | Knife | Left side of your chest |
+| Stim | Right side of your chest. Pull one off and stab it into your body or your other arm. Q on a keyboard |
+| Binoculars | Middle of your chest. Hold them to your eyes. B on a keyboard |
 | Grenade | Y, lift it to your mouth, trigger to pull the pin, squeeze grip, throw |
 | Parachute | Grab your chest strap or press A. Look at the ground where you want to land and it takes you there |
 | Cut your parachute | Swing your knife above your head. You have one spare. Falls from under about 29 metres don't hurt |
-| Tanks, helicopters, planes | Thumbsticks or the levers, your choice. Guns follow your eyes. B gets you out |
+| Tanks, helicopters, planes | Thumbsticks or the levers, both always work. In the tank, push the stick where you want to go. Guns follow your eyes. B gets you out |
 | Boats | Grab the levers. B gets you out |
 | Trucks | Grab the steering wheel and turn it. Right trigger drives, left trigger brakes and backs up, X is the horn. Soldiers near you climb in the back |
-| Your watch | It is on your left wrist and shows the time, your health and your orders, and how high you are while you fall. Raise your hand and look at it, or press X, and it opens with coins, missions and settings |
+| Your watch | It is on your left wrist and shows the time, your health, your stims, your orders and a compass, and how high you are while you fall. Raise your hand and look at it, or press X, and it opens with coins, missions and settings |
 
 ## Cockpits
 
@@ -113,7 +115,6 @@ Every switch, dial, lamp and screen is the size of the real thing. Touch a switc
 | Switch | What it does |
 |---|---|
 | LIGHTS, CABIN | Headlights outside, red or green light inside |
-| STICKS | Thumbstick steering on or off. The levers always work |
 | AMMO, SMOKE, HATCH (tank) | Explosive or armour piercing shells, a smoke screen nobody can aim through, and climbing up to look out. A also opens and shuts the hatch |
 | GUN, HOVER (helicopter) | Swap the triggers between gun and rockets, and stop by itself when you let go |
 | FAST GUN or CARPET (jet, bomber) | Fast or heavy gun, a carpet of bombs or one at a time |
@@ -128,7 +129,7 @@ Go into your command room and touch a plane on the board. You start in the air, 
 | --- | --- |
 | Razor | Mach 2 fighter with a cannon and homing missiles |
 | Ox | Slow gunship that circles by itself while you aim the side guns |
-| Owl | Marks enemies for your team, calls in shells, has a machine gun |
+| Owl | Spots enemies for your team to call out, calls in shells, has a machine gun |
 | Manta | Stealth bomber that flak cannot see |
 
 Enemy fighters are always up. They chase your planes and dive on you. Bombers come over the trenches in threes. Anything that flies can be shot down.
@@ -137,9 +138,10 @@ Planes and helicopters carry limited fuel, rounds, missiles and bombs. When you 
 
 ## Getting hit
 
-- **In the arm:** it may be blown off. You cannot use that hand, and your health stops coming back until you respawn.
-- **In the hand:** you move a little slower until you respawn.
+- **In the arm:** the first hits only hurt. After a few more it is blown off: you cannot use that hand, and your health stops coming back until you use a stim or respawn.
+- **In the hand:** after two hits you move a little slower until you use a stim or respawn.
 - **In the head:** you are out at once.
+- **Stims:** you start with two. One gives you full health, grows lost arms back and lets you shrug off most damage for ten seconds. Get more at your base or from a supply crate.
 
 ## During a battle
 
@@ -151,9 +153,11 @@ Guns behind both lines and the aircraft above fire streams of red tracers that s
 
 Raise an empty hand to your brow to salute (N on a keyboard). The men near you answer. Soldiers on both sides salute their commander before they march, and a calm enemy may salute you back and hold his fire for a moment.
 
+Nothing floats in the air to show you the way. Coloured smoke burns where it matters: amber is the job, green is yours, red is theirs, white belongs to nobody and blue is supplies. The compass on your watch shows the same colours, and your squad calls out the enemies they see. Supply crates stay for the whole battle.
+
 Every so often something extra happens: a supply drop, ground to hold, an enemy ace to shoot down, an officer to hunt, or a charge to stop. Each one pays coins.
 
-Kills in one life earn rewards: enemies marked at 3, artillery at 5, an air strike at 8, and at 12 you take half damage and deal double for a minute. Kills and wins also raise your rank, and medals are handed out after each battle. Coins only buy looks.
+Kills in one life earn rewards: scouts who call out enemies at 3, artillery at 5, an air strike at 8, and at 12 you take half damage and deal double for a minute. Kills and wins also raise your rank, and medals are handed out after each battle. Coins only buy looks.
 
 ## Your squad, your rival and your record
 

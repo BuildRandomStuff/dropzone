@@ -1,3 +1,4 @@
+import { placard } from './signal.js';
 import * as THREE from 'three';
 import { pulled, upright } from './pull.js';
 import { cbox, tube, merge, paint, boxUV } from './geo.js';
@@ -19,8 +20,7 @@ export class Avalanche {
     // Live parts of each generator: breaker, lamp, light column and the sign you can read from anywhere
     this.G = map.gens.map((k, i) => {
       const r = { k, lever: add(arm, k.lever) }; r.lever.quaternion.copy(k.s.q).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI)); r.q0 = r.lever.quaternion.clone(); r.lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })); r.lamp.position.copy(k.top); this.group.add(r.lamp);
-      r.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 90, 10, 1, true).translate(0, 45, 0), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); r.beam.position.copy(k.top); this.group.add(r.beam);
-      r.S = new Screen(256, 160, null); r.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: r.S.tex, transparent: true, depthTest: false, fog: false, toneMapped: false })); r.tag.position.copy(k.p).setY(k.p.y + 3.4); r.tag.renderOrder = 690; this.group.add(r.tag); r.sig = ''; void i; return r;
+      r.S = new Screen(256, 160, null); r.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: r.S.tex, transparent: true, toneMapped: false })); r.tag.position.copy(k.p).setY(k.p.y + 2.1); r.tag.userData.r = 0.625; r.tag.renderOrder = 690; this.group.add(r.tag); r.sig = ''; void i; return r;
     });
     this._gun(add, arm); const B = map.bases[this.me], ch = (this.chart = new Screen(1024, 480, (c, w, h) => this._chart(c, w, h))); this.boards = [0, 1].map((t) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 1.43), new THREE.MeshBasicMaterial({ map: ch.tex, toneMapped: false })), k = map.bases[t]; m.position.copy(k.cmd.pt(0, 1.05, 4.38)); m.quaternion.setFromAxisAngle(V(0, 1, 0), k.boardYaw + Math.PI); map.group.add(m); return m; }); void B; this._grabs(); this.slide = null; this._look(1);
   }
@@ -67,7 +67,7 @@ export class Avalanche {
   }
   /** Lamps, signs and screens follow the score. */
   _look(force) {
-    const P = this.g.player, st = this.stage === 'steal'; this.G.forEach((r, i) => { const w = this.o[i], rel = w === NEUTRAL ? 2 : w === this.me ? 0 : 1; r.lamp.material.color.set(HEX[rel]).multiplyScalar(1.6); r.beam.material.color.set(HEX[rel]); r.beam.visible = st; r.tag.visible = st; const k = clamp(r.tag.position.distanceTo(P.head) * 0.2, 0.6, 46); r.tag.scale.set(k, k * 0.625, 1); const v = Math.round(this.c[i] * (this.me ? -1 : 1) * 24), sig = rel + ',' + v; if (sig === r.sig && !force) return; r.sig = sig;
+    const P = this.g.player, st = this.stage === 'steal'; this.G.forEach((r, i) => { const w = this.o[i], rel = w === NEUTRAL ? 2 : w === this.me ? 0 : 1; r.lamp.material.color.set(HEX[rel]).multiplyScalar(1.6); r.tag.visible = st; placard(r.tag, P, 12); if (st) this.g.signals.at('gun' + i, a.copy(r.k.p).add(b.set(2.2, 0, 2.2)).setY(this.map.height(a.x, a.z)), COL[rel], { name: r.k.name }); const v = Math.round(this.c[i] * (this.me ? -1 : 1) * 24), sig = rel + ',' + v; if (sig === r.sig && !force) return; r.sig = sig;
       const c = r.S.g, n = this.map.gens[i].name; c.clearRect(0, 0, 256, 160); c.textAlign = 'center'; c.lineWidth = 9; c.lineCap = 'butt'; c.strokeStyle = 'rgba(8,12,14,.75)'; c.beginPath(); c.arc(128, 96, 42, 0, 7); c.fillStyle = 'rgba(8,12,14,.6)'; c.fill(); c.stroke(); if (v) { c.strokeStyle = COL[v > 0 ? 0 : 1]; c.beginPath(); c.arc(128, 96, 42, -1.571, -1.571 + Math.abs(v) / 24 * 6.2832); c.stroke(); } c.fillStyle = COL[rel]; c.beginPath(); c.moveTo(136, 66); c.lineTo(110, 102); c.lineTo(126, 102); c.lineTo(120, 128); c.lineTo(147, 90); c.lineTo(131, 90); c.fill(); c.font = `700 27px ${FONT}`; c.lineWidth = 6; c.strokeStyle = 'rgba(8,10,10,.85)'; c.strokeText(n, 128, 34); c.fillText(n, 128, 34); r.S.tex.needsUpdate = true; });
     const s2 = this.ch.map((v) => Math.floor(v * 100)).join() + this.o.join(); if (s2 !== this.cs || force) { this.cs = s2; this.chart.redraw(); this.L.forEach((l) => { const c = l.S.g, v = this.ch[this.me]; c.fillStyle = '#071008'; c.fillRect(0, 0, 256, 128); c.textAlign = 'center'; c.fillStyle = v >= 1 ? '#ffd23a' : COL[0]; c.font = `700 ${v >= 1 ? 42 : 54}px ${FONT}`; c.fillText(v >= 1 ? 'PULL TO FIRE' : Math.floor(v * 100) + '%', 128, 60); c.fillStyle = '#1d2c1c'; c.fillRect(20, 84, 216, 22); c.fillStyle = v >= 1 ? '#ffd23a' : COL[0]; c.fillRect(20, 84, 216 * v, 22); l.S.tex.needsUpdate = true; }); }
   }

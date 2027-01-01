@@ -9,7 +9,7 @@ import { sculpted, body, Hand, stillHand, PAT } from './models.js';
 const HAND_R = 0.055, HEAD_R = 0.17, BODY_R = 0.19, BODY_Y = -0.43, ARM = 1.05, GRAV = 9.8, MAX_JUMP = 7.6, JUMP_MUL = 1.15, MIN_JUMP = 0.45;
 const d1 = V(), d2 = V(), n1 = V(), f1 = V(), mv = V(), PIVOT = V(), UP = V(0, 1, 0), m4 = new THREE.Matrix4();
 
-export const HOLSTER = { hipL: [-0.23, -0.52, 0.02], hip: [0.23, -0.5, 0.02], backR: [0.17, -0.06, 0.2], backL: [-0.17, -0.06, 0.2], chest: [0, -0.31, -0.17], knife: [-0.17, -0.27, -0.15] };
+export const HOLSTER = { hipL: [-0.23, -0.52, 0.02], hip: [0.23, -0.5, 0.02], backR: [0.17, -0.06, 0.2], backL: [-0.17, -0.06, 0.2], chest: [0, -0.31, -0.17], knife: [-0.17, -0.27, -0.15], stim: [0.115, -0.285, -0.175] };
 
 export class Player {
   constructor(scene, camera, input, audio) {
@@ -73,17 +73,17 @@ export class Player {
   }
   _bounds() { const b = this.bounds, dx = clamp(this.head.x, -b.x, b.x) - this.head.x, dz = clamp(this.head.z, -b.z, b.z) - this.head.z; if (dx || dz) { this.rig.position.x += dx; this.rig.position.z += dz; if (dx) this.vel.x = 0; if (dz) this.vel.z = 0; this._sync(); } }
 
-  damage(n, o = {}) { if (this.dead || this.god) return; if (this.armour?.()) n *= 0.5; this.hp -= n; this.regen = 7; this.hurt = Math.min(1, this.hurt + n / 60 + 0.15); this.input.buzz(0, 0.7, 80); this.input.buzz(1, 0.7, 80); this.audio.play('flesh', { gain: 0.8 }); if (this.hp <= 0) { this.hp = 0; this.last = o; this.dead = true; this.onDeath?.(o); } }
+  damage(n, o = {}) { if (this.dead || this.god) return; if (this.armour?.()) n *= 0.5; n *= this.tough?.() ?? 1; if (o.bullet && n >= this.hp && this.hp > 45 && !this.brutal?.()) n = this.hp - 7; /* one stray bullet does not end a healthy soldier */ this.hp -= n; this.regen = 7; this.hurt = Math.min(1, this.hurt + n / 60 + 0.15); this.input.buzz(0, 0.7, 80); this.input.buzz(1, 0.7, 80); this.audio.play('flesh', { gain: 0.8 }); if (this.hp <= 0) { this.hp = 0; this.last = o; this.dead = true; this.onDeath?.(o); } }
   heal() { this.hp = 100; this.dead = false; this.hurt = 0; this.daze = 0; }
   fadeOut(col = 0, rate = 3) { this.fadeCol = col; this.fadeTo = 1; this.fadeRate = rate; }
   fadeIn(rate = 1.6) { this.fadeTo = 0; this.fadeRate = rate; }
   _status(dt) {
     this.regen -= dt; if (!this.dead && this.regen <= 0 && this.hp < 100 && !this.noRegen) this.hp = Math.min(100, this.hp + 14 * dt); this.hurt = Math.max(0, this.hurt - dt * 0.7); this.daze = this.audio.deaf; const s = Math.sign(this.fadeTo - this.fade); this.fade = s ? clamp(this.fade + s * dt * this.fadeRate, Math.min(this.fade, this.fadeTo), Math.max(this.fade, this.fadeTo)) : this.fade;
-    const u = this.ov.material.uniforms; u.uFade.value = this.fade; u.uCol.value.setScalar(this.fadeCol); u.uHurt.value = Math.max(this.hurt, this.dead ? 1 : (1 - this.hp / 100) * 0.55); u.uDaze.value = this.daze * 0.55; this.ov.visible = this.fade > 0.001 || u.uHurt.value > 0.01 || u.uDaze.value > 0.01;
+    const u = this.ov.material.uniforms; u.uFade.value = this.fade; u.uCol.value.setScalar(this.fadeCol); u.uHurt.value = Math.max(this.hurt, this.dead ? 1 : (1 - this.hp / 100) * 0.55); u.uDaze.value = this.daze * 0.55; this.ov.visible = this.fade > 0.001 || u.uStim.value > 0.01 || u.uHurt.value > 0.01 || u.uDaze.value > 0.01;
   }
   _overlay() {
-    const g = new THREE.PlaneGeometry(2, 2), m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uFade: { value: 1 }, uCol: { value: new THREE.Color(0) }, uHurt: { value: 0 }, uDaze: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.0,1.0); }',
-      fragmentShader: 'varying vec2 v; uniform float uFade,uHurt,uDaze; uniform vec3 uCol; void main(){ float r=length(v); float h=smoothstep(0.35,1.3,r)*uHurt; float d=uDaze*(0.55+0.45*smoothstep(0.2,1.2,r)); vec3 c=mix(vec3(0.62,0.6,0.57),vec3(0.35,0.0,0.0),clamp(h/(h+d+0.001),0.0,1.0)); float a=1.0-(1.0-h)*(1.0-d); c=mix(c,uCol,uFade); a=max(a,uFade); gl_FragColor=vec4(c,a); }' });
+    const g = new THREE.PlaneGeometry(2, 2), m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uFade: { value: 1 }, uCol: { value: new THREE.Color(0) }, uHurt: { value: 0 }, uDaze: { value: 0 }, uStim: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.0,1.0); }',
+      fragmentShader: 'varying vec2 v; uniform float uFade,uHurt,uDaze,uStim; uniform vec3 uCol; void main(){ float r=length(v); float h=smoothstep(0.35,1.3,r)*uHurt; float d=uDaze*(0.55+0.45*smoothstep(0.2,1.2,r)); vec3 c=mix(vec3(0.62,0.6,0.57),vec3(0.35,0.0,0.0),clamp(h/(h+d+0.001),0.0,1.0)); float a=1.0-(1.0-h)*(1.0-d); float s=smoothstep(0.45,1.5,r)*uStim*0.75+max(0.0,uStim-0.6)*0.5; c=mix(c,vec3(0.5,0.95,0.72),s/(s+a+0.001)); a=1.0-(1.0-a)*(1.0-s); c=mix(c,uCol,uFade); a=max(a,uFade); gl_FragColor=vec4(c,a); }' });
     this.ov = new THREE.Mesh(g, m); this.ov.frustumCulled = false; this.ov.renderOrder = 1000; this.camera.add(this.ov);
   }
 
@@ -101,7 +101,7 @@ export class Player {
   _visual(dt) {
     const y = Math.atan2(-this.fwd.x, -this.fwd.z); if (Math.abs(this.fwd.y) < 0.93) this.bodyYaw += angDiff(this.bodyYaw, y) * damp(7, dt); this.torso.position.copy(this.head); this.torso.position.y -= 0.02; this.torso.rotation.y = this.bodyYaw; const back = clamp(-this.fwd.y, 0, 1) * 0.12; this.torso.position.x += Math.sin(this.bodyYaw) * back; this.torso.position.z += Math.cos(this.bodyYaw) * back; const desk = !this.input.xr;
     for (let i = 0; i < 2; i++) {
-      const h = this.hands[i], s = i ? 1 : -1, p = h.showAt || h.pos, q = h.showQ || h.q; h.model.position.copy(p); h.model.quaternion.copy(q); const I = this.input.hands[i], k = damp(22, dt), H = h.held, at = h.hand.mesh.position; at.set(0, 0, 0); if (H) { const gun = H.type === 'gun'; if (gun) at.set(s * 0.004, -0.043, 0.006); h.hand.set(gun ? 'gun' : H.type === 'support' ? 'hold' : H.type === 'ext' || H.type === 'knife' ? 'stick' : 'pinch', gun ? 'squeeze' : null, I.trigger, k); } else if (h.grab || h.fistOn) h.hand.set(h.fistOn ? 'fist' : 'hold', null, 0, k); else h.hand.feel(I.trigger, I.grip, k); const vis = !this.dead && (!desk || !!h.held || !!h.grab); h.model.visible = vis;
+      const h = this.hands[i], s = i ? 1 : -1, p = h.showAt || h.pos, q = h.showQ || h.q; h.model.position.copy(p); h.model.quaternion.copy(q); const I = this.input.hands[i], k = damp(22, dt), H = h.held, at = h.hand.mesh.position; at.set(0, 0, 0); if (H) { const gun = H.type === 'gun'; if (gun) at.set(s * 0.004, -0.043, 0.006); h.hand.set(gun ? 'gun' : H.type === 'support' ? 'hold' : H.type === 'ext' || H.type === 'knife' || H.type === 'stim' ? 'stick' : H.type === 'binos' ? 'hold' : 'pinch', gun ? 'squeeze' : null, I.trigger, k); } else if (h.grab || h.fistOn) h.hand.set(h.fistOn ? 'fist' : 'hold', null, 0, k); else h.hand.feel(I.trigger, I.grip, k); const vis = !this.dead && (!desk || !!h.held || !!h.grab); h.model.visible = vis;
       const A = this.arms[i], sh = d1.set(s * 0.19, -0.23, 0.05).applyAxisAngle(UP, this.bodyYaw).add(this.head), wr = d2.set(0, 0, 0.08).applyQuaternion(q).add(p), l = sh.distanceTo(wr), seg = Math.max(0.29, l * 0.502), mid = f1.addVectors(sh, wr).multiplyScalar(0.5), bend = Math.sqrt(Math.max(0, seg * seg - l * l / 4)); n1.set(s * 0.55, -1, 0.25).applyAxisAngle(UP, this.bodyYaw); mv.subVectors(wr, sh).normalize(); n1.addScaledVector(mv, -n1.dot(mv)).normalize(); mid.addScaledVector(n1, bend); limb(A.u, sh, mid); limb(A.f, mid, wr); A.u.visible = A.f.visible = vis; if (this.lost?.[i]) { mid.lerpVectors(sh, mid, 0.5); limb(A.u, sh, mid); A.f.visible = h.model.visible = false; this.stumps[i].position.copy(mid); } this.stumps[i].visible = vis && !!this.lost?.[i];
     }
     this.torso.visible = !this.dead && !desk;

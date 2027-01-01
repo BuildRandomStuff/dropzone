@@ -1,3 +1,4 @@
+import { HUE } from './signal.js';
 import * as THREE from 'three';
 import { Screen } from './textures.js';
 import { FONT } from './ui.js';
@@ -6,15 +7,15 @@ import { V, angDiff, clamp, clamp01, damp, smooth } from './util.js';
 // Falling, steering and landing. Under the parachute you look at the spot you want and you glide to it.
 const a = V(), b = V(), W = V(), SINK = 6.6;
 
-/** The ring that shows where you will touch down, and a tall light over your base and over the middle. */
+/** The ring that shows where you will touch down. Green smoke burns at your base and amber smoke in the middle. */
+const p0 = V();
 export class DropMarks {
   constructor(scene) {
     const glow = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    this.ring = new THREE.Group(); this.mat = glow(0x58ff7a, 0.85); const flat = (g) => g.rotateX(-Math.PI / 2); this.ring.add(new THREE.Mesh(flat(new THREE.RingGeometry(0.82, 1, 40)), this.mat), new THREE.Mesh(flat(new THREE.CircleGeometry(0.22, 24)), this.mat), new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 8, 1, true).translate(0, 4.5, 0), this.mat)); this.ring.renderOrder = 20; this.ring.visible = false; scene.add(this.ring);
-    this.posts = [['YOUR BASE', 0x58ff7a, '#8dffa4'], ['THE MIDDLE', 0xffb648, '#ffcf86']].map(([t, c, css]) => { const g = new THREE.Group(), s = new Screen(512, 128, null), x = s.g; x.clearRect(0, 0, 512, 128); x.font = `700 84px ${FONT}`; x.textAlign = 'center'; x.lineWidth = 14; x.strokeStyle = 'rgba(8,9,6,.9)'; x.strokeText(t, 256, 92); x.fillStyle = css; x.fillText(t, 256, 92); s.tex.needsUpdate = true; const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 120, 14, 1, true).translate(0, 60, 0), glow(c, 0.16)), sign = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.25), new THREE.MeshBasicMaterial({ map: s.tex, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); sign.renderOrder = 700; g.add(beam, sign); g.visible = false; scene.add(g); return { g, sign }; });
+    this.ring = new THREE.Group(); this.mat = glow(0x58ff7a, 0.85); const flat = (g) => g.rotateX(-Math.PI / 2); this.ring.add(new THREE.Mesh(flat(new THREE.RingGeometry(0.82, 1, 40)), this.mat), new THREE.Mesh(flat(new THREE.CircleGeometry(0.22, 24)), this.mat)); this.ring.renderOrder = 20; this.ring.visible = false; scene.add(this.ring);
   }
   show(g, on) {
-    const P = g.player, M = g.map; for (const [i, p] of this.posts.entries()) { const far = on && g.phase === 'drop'; p.g.visible = far; if (!far) continue; const s = i ? { x: 0, z: 0 } : g.home.spawn; p.g.position.set(s.x, M.height(s.x, s.z), s.z); const l = P.head.distanceTo(p.g.position); p.sign.position.set(0, 22 + l * 0.05, 0); p.sign.scale.setScalar(Math.max(10, l * 0.2)); p.sign.quaternion.copy(P.headQ); }
+    const P = g.player, M = g.map; if (on && g.phase === 'drop') { const s = g.home.spawn; p0.set(s.x + (s.x > 0 ? -4 : 4), 0, s.z); p0.y = M.height(p0.x, p0.z); g.signals.at('home', p0, HUE.us, { name: 'YOUR BASE', size: 2.6 }); p0.set(0, Math.max(M.sea ?? -99, M.height(0, 0)), 0); g.signals.at('mid', p0, HUE.job, { name: 'THE MIDDLE', size: 2.6, smoke: !M.wet?.(0, 0) }); }
     this.ring.visible = on && P.mode === 'chute'; if (!this.ring.visible) return; const y = P.head.y, vy = Math.max(2, -P.vel.y); let t = Math.max(0, y - M.height(P.head.x, P.head.z)) / vy; for (let k = 0; k < 2; k++) t = Math.max(0, y - Math.max(M.sea ?? -99, M.height(P.head.x + P.vel.x * t, P.head.z + P.vel.z * t))) / vy; const x = P.head.x + P.vel.x * t, z = P.head.z + P.vel.z * t, r = this.ring; r.position.set(x, Math.max(M.sea ?? -99, M.height(x, z)) + 0.25, z); r.scale.setScalar(clamp(P.head.distanceTo(r.position) * 0.045, 1.2, 9)); const bad = (g.phase === 'drop' && z * g.sg < 8) || M.wet?.(x, z); this.mat.color.set(bad ? 0xff5a3c : 0x58ff7a);
   }
 }

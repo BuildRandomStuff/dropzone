@@ -51,7 +51,7 @@ const P = (o) => { const c = o.col || [1, 1, 1], e = o.col1 || c; return { x: o.
 
 export class FX {
   constructor(quality) {
-    this.group = new THREE.Group(); this.soft = new Pool(quality.particles, false); this.glow = new GpuPool(4096, true); this.chips = new GpuPool(1536, false); this.group.add(this.soft.mesh, this.glow.mesh, this.chips.mesh); this.wind = new THREE.Vector3(0.8, 0, 0.3); this.density = 1;
+    this.group = new THREE.Group(); this.soft = new Pool(quality.particles, false); this.glow = new GpuPool(4096, true); this.chips = new GpuPool(1536, false); this.haze = new GpuPool(900, false); this.haze.mesh.renderOrder = 9; this.P = P; this.group.add(this.soft.mesh, this.glow.mesh, this.chips.mesh, this.haze.mesh); this.wind = new THREE.Vector3(0.8, 0, 0.3); this.density = 1;
     this.trails = new Tracers(1100); this.group.add(this.trails.mesh);
     // Two roaming lights shared by every flash and explosion
     this.lights = [0, 1].map(() => { const l = new THREE.PointLight(0xffa050, 0, 45, 1.6); l.userData = { t: 0, life: 1, i: 0 }; this.group.add(l); return l; });
@@ -109,7 +109,7 @@ export class FX {
   update(dt, cam, heightAt) {
     this.soft.update(dt, cam, this.wind); this.glow.update(dt, cam, this.wind);
     for (const l of this.lights) { const u = l.userData; if (l.intensity > 0) { u.t += dt; l.intensity = Math.max(0, u.i * (1 - u.t / u.life)); } }
-    this.chips.update(dt, cam, this.wind); this.trails.update(dt); let n = 0; const m = this._m, v = this._v;
+    this.chips.update(dt, cam, this.wind); this.haze.update(dt, cam, this.wind); this.trails.update(dt); let n = 0; const m = this._m, v = this._v;
     this.cas = this.cas.filter((c) => (c.t += dt) < 4);
     for (const c of this.cas) { const f = heightAt ? heightAt(c.x, c.z) + 0.01 : -99; if (c.y > f) { c.vy -= 9.8 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.r += c.w * dt; } else { c.y = f; } this._q.setFromEuler(EU.set(c.r, c.r * 0.7, 1.5)); m.compose(v.set(c.x, c.y, c.z), this._q, this._s.setScalar(c.s)); this.casMesh.setMatrixAt(n++, m); }
     this.casMesh.count = n; this.casMesh.visible = n > 0; if (n) this.casMesh.instanceMatrix.needsUpdate = true;

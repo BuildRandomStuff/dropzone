@@ -7,9 +7,8 @@ import { V, clamp01 } from './util.js';
 // The inside of each vehicle, laid out from the pilot's eyes. x right, y up, z behind you. Numbers are metres.
 const a = V(), b = V(), c = V();
 const OD = 0x4a5238, GREY = 0x3a3e40, DARK = 0x191b1c, BLACK = 0x121314, TAN = 0x6b6048, BRASS = 0xb08a3c, YEL = 0xc9a132, WHITE = 0xc9ccc4;
-export const sticksOn = (g) => g.settings.sticks !== false;
 const two = (n) => String(Math.max(0, Math.round(n))).padStart(2, '0'), deg = (r) => { const d = Math.round((-r * 180) / Math.PI); return String(((d % 360) + 360) % 360).padStart(3, '0'); };
-const control = (g) => ['STICKS', { id: 'ctl', ends: ['THUMB'], get: () => sticksOn(g), use: () => { g.settings.sticks = !sticksOn(g); g.save.write(); return sticksOn(g) ? 'Thumbsticks steer' : 'Only the levers steer'; } }];
+const control = () => ['FAN', {}];
 
 class Cab {
   constructor(g, parent) { this.g = g; this.c = new Cockpit(g, parent); this.light = false; this.sticks = []; this.sight = Sight.one || (Sight.one = new Sight(g.scene)); if (this.sight.look.parent !== g.scene) g.scene.add(this.sight.look, this.sight.gun); this.aimP = V(); this.aimL = 120; this.at = 0; this.fx = V(0, 0, -1); }
