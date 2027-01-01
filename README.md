@@ -62,9 +62,24 @@ A cable lift runs from each camp to the top. Grab the yellow bar and keep holdin
 | Grenade | Y, lift it to your mouth, trigger to pull the pin, squeeze grip, throw |
 | Parachute | Grab your chest strap or press A. Look at the ground where you want to land and it takes you there |
 | Cut your parachute | Swing your knife above your head. You have one spare |
-| Tanks, boats, helicopters | Grab the levers. B gets you out |
+| Tanks, helicopters, planes | Thumbsticks or the levers, your choice. Guns follow your eyes. B gets you out |
+| Boats | Grab the levers. B gets you out |
 | Trucks | Grab the steering wheel and turn it. Right trigger drives, left trigger brakes and backs up, X is the horn. Soldiers near you climb in the back |
 | Health, coins, settings | Raise your left hand and look at it, or press X |
+
+## Cockpits
+
+Every switch, dial, lamp and screen is the size of the real thing. Touch a switch with a fingertip to flip it. Some are only for show. These do something:
+
+| Switch | What it does |
+|---|---|
+| LIGHTS, CABIN | Headlights outside, red or green light inside |
+| STICKS | Thumbstick steering on or off. The levers always work |
+| AMMO, SMOKE, HATCH (tank) | Explosive or armour piercing shells, a smoke screen nobody can aim through, and climbing up to look out. A also opens and shuts the hatch |
+| GUN, HOVER (helicopter) | Swap the triggers between gun and rockets, and stop by itself when you let go |
+| FAST GUN or CARPET (jet, bomber) | Fast or heavy gun, a carpet of bombs or one at a time |
+| AUTO (planes) | The autopilot circles the battle while you shoot |
+| FLARES (helicopter, planes) | Fighters behind you lose you |
 
 ## Planes
 
