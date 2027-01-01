@@ -60,16 +60,19 @@ export function gunMat(id, paint) { const at = homeOf(id), k = at + (paint && pa
 const homeOf = (id) => (MODELS.guns1.geo[id + '.fix'] ? 'guns1' : 'guns2');
 
 const geoCache = {};
+const FINE = {};
+/** The whole gun with every detail, in one or two pieces: for racks and holsters you stand next to. */
+const fineGun = (id) => (FINE[id] ||= (() => { const G = gunGeo(id), one = (l) => merge(l.filter(Boolean).map((k) => { const c = k.clone(); c.userData = {}; return c; })); return { all: one([G.fix, G.bolt, G.barrel, G.mag]), skin: one([G.skin, G.boltSkin]) }; })());
 /** Shapes per moving group: fix, skin (takes paint), bolt, slide, barrel, mag. all and allSkin are the whole gun, made cheap for racks and soldiers. */
 export function gunGeo(id) {
   if (geoCache[id]) return geoCache[id]; const G = MODELS[homeOf(id)].geo, g = (n) => G[`${id}.${n}`] || null, out = { fix: g('fix'), skin: g('skin'), bolt: g('bolt'), boltSkin: g('slide'), barrel: g('barrel'), mag: g('mag') }, low = (l) => merge(l.map((n) => g(n + '2')).filter(Boolean).map((k) => { const c = k.clone(); c.userData = {}; return c; }));
   out.all = low(['fix', 'bolt', 'barrel', 'mag']); out.allSkin = low(['skin', 'slide']); out.barrelAxis = out.barrel.userData.axis || null; out.all.computeBoundingBox(); if (out.allSkin) { out.allSkin.computeBoundingBox(); out.all.boundingBox.union(out.allSkin.boundingBox); } out.box = out.all.boundingBox; return (geoCache[id] = out);
 }
 
-/** Cheap, non-moving version for racks, holsters and soldiers. */
+/** Non-moving version for racks and holsters: the full model when you are near, a cheap one from further away. */
 export function displayGun(id, skin) {
-  const g = gunGeo(id), o = new THREE.Group(), a = new THREE.Mesh(g.all, gunMat(id)); o.add(a);
-  if (g.allSkin) { const s = new THREE.Mesh(g.allSkin, gunMat(id, skin)); s.userData.skin = id; o.add(s); }
+  const g = gunGeo(id), o = new THREE.LOD(), F = fineGun(id);
+  for (const [all, top, d] of [[F.all, F.skin, 0], [g.all, g.allSkin, 5]]) { const k = new THREE.Group(); k.add(new THREE.Mesh(all, gunMat(id))); if (top) { const s = new THREE.Mesh(top, gunMat(id, skin)); s.userData.skin = id; k.add(s); } o.addLevel(k, d, 0.1); }
   o.traverse((m) => { m.castShadow = false; m.receiveShadow = true; }); return o;
 }
 

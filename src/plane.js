@@ -85,7 +85,7 @@ export class Plane {
   get rows() { return ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']; }
   type(k) { this.codeMsg = ''; this.g.net.status = ''; if (k === '<') this.code = this.code.slice(0, -1); else if (this.code.length < 8) this.code += k; this.codeP.redraw(); }
   _go(how) { const g = this.g; if (this.code === TEST_CODE) { g.setTest(true); this.codeMsg = 'TEST LOBBY OPEN'; this.code = ''; } else if (g.net[how](this.code)) this.codeMsg = ''; this.codeP.redraw(); }
-  /** Weather and picture settings. Used here and on the wrist tablet. */
+  /** Weather and picture settings. Used here and on the watch. */
   _bar(s, x, y, w, name, v, fn) { const c = s.s.g; s.text(name, x, y + 31, 23, INK, 'left', 700); const n = 10, bx = x + 190, bw = (w - 190) / n; for (let i = 0; i <= n - 1; i++) { const on = v * n > i + 0.01; s.button(bx + i * bw, y, bw - 5, 46, '', () => { const t = (i + 1) / n; fn(Math.abs(v - t) < 0.01 && i === 0 ? 0 : t); }, {}); c.fillStyle = on ? AMB : '#1c1f17'; c.fillRect(bx + i * bw + 4, y + 4, bw - 13, 38); } }
   _skies(c, s) {
     const g = this.g, wx = g.wx, set = (o) => { g.setWeather({ ...g.wx, ...o }); s.redraw(); }, L = g.settings.look, lk = (o) => { Object.assign(L, o); g.save.write(); g.applyLook(); s.redraw(); }; s.bg('WEATHER AND LOOKS'); if (!wx) return; [['sky', 'WEATHER'], ['ev', 'EVENTS'], ['look', 'PICTURE']].forEach(([k, n], i) => s.button(440 + i * 180, 20, 172, 50, n, () => { this.skyTab = k; s.redraw(); }, { on: this.skyTab === k, size: 24 }));

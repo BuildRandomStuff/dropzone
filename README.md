@@ -72,7 +72,7 @@ Most towers have stairs inside, and soldiers use the windows too. The fallen tow
 
 Nobody has seen this forest before: the hills, the creek, the paths and the ruins are different in every match. A satellite broke into three parts over it: a **power cell**, an **antenna** and a **core**. They lie at three of the four crash sites.
 
-1. Listen. The beeping gets faster and the signal on your wrist gets stronger when you come closer to a part.
+1. Listen. The beeping gets faster and the signal on your watch gets stronger when you come closer to a part.
 2. Pick it up. Let go and it hangs on your back. You can carry one at a time. If you go down, it drops where you fell.
 3. Carry it to the command bunker in your own base and press it into the **uplink**.
 4. With all three in, the uplink charges for two and a half minutes on medium. Thieves will come for the parts. If one is taken, the charging stops until you put it back.
@@ -145,7 +145,7 @@ Planes and helicopters carry limited fuel, rounds, missiles and bombs. When you 
 
 Soldiers fight like people: they duck when shots pass close, reload, cover each other, throw grenades at anyone who camps, and go looking for you. Enemy robots fight beside them: iron troopers, shielded Bulwarks, exploding Ticks and flying Gnats.
 
-Each army has a commander behind the lines, easy to spot by the flag on his back. He sends platoons that march in formation, go round your side and charge together. You get a warning when one is coming. Kill the commander and his platoon falls apart, until another officer takes over.
+Each army has a commander hidden somewhere behind the lines. He sends platoons that march in formation, go round your side and charge together. When and where he shows up is random, he moves around, and the game never tells you: look for the flag on his back. Kill him and his platoon breaks and runs, until another officer takes over somewhere else.
 
 Raise an empty hand to your brow to salute (N on a keyboard). The men near you answer. Soldiers on both sides salute their commander before they march, and a calm enemy may salute you back and hold his fire for a moment.
 
@@ -168,11 +168,11 @@ The key is kept in that browser and is only sent to OpenAI. Anyone who uses the 
 
 ## Weather and looks
 
-The board in the middle of the plane has eight kinds of weather, with a thunderstorm by day and one by night, sliders for rain, fog, lightning and wind, and picture filters. They are on your wrist tablet during a battle too. The host sets the weather for everyone. Picture settings are only yours.
+The board in the middle of the plane has eight kinds of weather, with a thunderstorm by day and one by night, sliders for rain, fog, lightning and wind, and picture filters. They are on your watch during a battle too. The host sets the weather for everyone. Picture settings are only yours.
 
 Fire a flare straight up and it bursts into a bright star. A friendly fighter sees it, comes in over your shoulder and defends you for a short time.
 
-Weather events can join the fight: hurricane, tornado, lightning strikes, hail, meteor shower, dust storm or blizzard, earthquake and northern lights. The host turns each one on or off in the plane or on the wrist tablet.
+Weather events can join the fight: hurricane, tornado, lightning strikes, hail, meteor shower, dust storm or blizzard, earthquake and northern lights. The host turns each one on or off in the plane or on the watch.
 
 ## Solo test mode
 
