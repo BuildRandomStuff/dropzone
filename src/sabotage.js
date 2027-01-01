@@ -12,7 +12,7 @@ export const PARTS = ['MAGAZINE', 'ENGINE ROOM', 'FUEL STORE'];
 export class Sabotage {
   constructor(g) { this.g = g; this.kind = 'sink'; this.stage = 'off'; this.paper = { state: 'none' }; this.c = [{}, {}]; this.boards = [{}, {}]; this.have = null; this.n = [0, 0]; }
   get me() { return this.g.team; } get foe() { return 1 - this.g.team; }
-  get fuse() { return this.g.test ? 12 : 30; }
+  get fuse() { return this.g.test ? 12 : this.pvp ? 30 : { easy: 40, normal: 55, hard: 65 }[this.g.diff] || 55; }
   hits(t) { return this.s[t].filter((k) => k.s === GONE).length; }
   setup(map) {
     const g = this.g; this.map = map; this.pvp = g.mode === 'pvp'; this.stage = 'steal'; this.have = null; this.n = [0, 0]; this.by = 0; this.seq = 0; this.raider = null; this.raidT = rand(150, 210); this.siren = 0; this.sirenAt = map.bases[0].mast; this.cine = false; this.group = new THREE.Group(); map.group.add(this.group); this.T = [0, 1].map((t) => PARTS.map((n) => map.bases[t].targets.find((k) => k.name === n))); this.s = [0, 1].map(() => PARTS.map(() => ({ s: OK, t: 0, d: 0 })));

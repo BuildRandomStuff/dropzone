@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pulled, upright } from './pull.js';
 import { cbox, tube, merge, paint, boxUV } from './geo.js';
 import { Screen, TEX } from './textures.js';
 import { FONT } from './ui.js';
@@ -31,9 +32,9 @@ export class Avalanche {
   }
   _grabs() {
     for (const l of this.map.lifts) l.grabs(this.g);
-    const g = this.g, O = this, P = g.player, hold = (o) => { o.grab = (k) => { P.hands[k].held = { type: 'ext', obj: o }; }; o.hold = (k, dt) => { if (!o.on() || o.step(dt)) P.hands[k].held = null; else g.input.buzz(k, 0.25, 20); }; o.release = () => {}; o.use = () => { this.auto = o; }; Object.defineProperty(o, 'enabled', { get: () => O.stage === 'steal' && o.on() }); g.grabs.push(o); };
-    this.G.forEach((r, i) => hold({ r: 1.5, label: 'Hold the breaker', at: (v) => v.copy(r.k.lever).setY(r.k.lever.y + 0.3), on: () => this.o[i] !== this.me, step: (dt) => { this.pull[i] += dt / 2.6; this.pulled = g.time; if (this.pull[i] < 1) return false; this.pull[i] = 0; if (g.net.guest) g.net.tell('ob', { k: 'cap', i }); else this._take(i, this.me); return true; } }));
-    this.L.forEach((l) => hold({ r: 1.4, label: 'Hold the lever to fire', at: (v) => v.copy(l.at), on: () => this.ch[this.me] >= 1, step: (dt) => { this.fireK += dt / 3; this.pulled = g.time; if (this.fireK < 1) return false; this.fireK = 0; if (g.net.guest) g.net.tell('ob', { k: 'fire' }); else this.fire(this.me); return true; } }));
+    const g = this.g, O = this, P = g.player, hold = (o) => { o.lever = true; o.grab = (k) => { P.hands[k].held = { type: 'ext', obj: o }; o.p0 = P.hands[k].raw.clone(); g.audio.play('grab', { gain: 0.6 }); }; o.hold = (k, dt) => { if (!o.on() || o.step(dt, P.hands[k].raw)) { P.hands[k].held = null; P.hands[k].showAt = null; g.audio.play('clank', { gain: 0.8 }); g.input.buzz(k, 0.9, 90); } else { P.hands[k].showAt = o.tip(o.sv ||= V()); g.input.buzz(k, 0.25, 20); } }; o.release = () => {}; o.use = () => { this.auto = o; }; Object.defineProperty(o, 'enabled', { get: () => O.stage === 'steal' && o.on() }); g.grabs.push(o); return o; };
+    this.G.forEach((r, i) => { r.h = hold({ r: 1.9, seg: upright(r.k.lever, 0.5, 0.05), label: 'Pull the breaker', tip: (v) => r.lever.localToWorld(v.set(0, 0.3, 0)), at: (v) => v.copy(r.k.lever).setY(r.k.lever.y + 0.3), on: () => this.o[i] !== this.me, step: (dt, raw) => { this.pull[i] = Math.max(this.pull[i] + dt / 2.6, pulled(r.h, raw)); this.pulled = g.time; if (this.pull[i] < 1) return false; this.pull[i] = 0; if (g.net.guest) g.net.tell('ob', { k: 'cap', i }); else this._take(i, this.me); return true; } }); });
+    this.L.forEach((l) => { l.h = hold({ r: 1.9, seg: upright(l.at, 0.2, 0.25), label: 'Pull the lever to fire', tip: (v) => l.l.localToWorld(v.set(0, 0.3, 0)), at: (v) => v.copy(l.at), on: () => this.ch[this.me] >= 1, step: (dt, raw) => { this.fireK = Math.max(this.fireK + dt / 3, pulled(l.h, raw)); this.pulled = g.time; if (this.fireK < 1) return false; this.fireK = 0; if (g.net.guest) g.net.tell('ob', { k: 'fire' }); else this.fire(this.me); return true; } }); });
   }
 
   // ---- Who owns what. The host keeps the official list ----
@@ -44,7 +45,7 @@ export class Avalanche {
     const o = this.o[i], g = this.g, n = this.map.gens[i].name; if (o === t) return; this.o[i] = t; if (this.stage !== 'steal') return; if (t === this.me) { g.audio.play('good', { gain: 0.6, ui: true }); g.say(n + ' IS YOURS', 3, false, this.ch[t] >= 1 ? 'The gun is charged. Go to the summit' : `You hold ${this.held(t)} of 3`); if (g.player.head.distanceTo(this.G[i].k.p) < 14) { g.save.add(15, 'Generator captured'); g.save.progress('gen'); } } else if (t === this.foe) { g.audio.play('bad', { gain: 0.5, ui: true }); g.say('THEY TOOK THE ' + n, 3, false, `They hold ${this.held(t)} of 3`); } this.G[i].sig = ''; this.cs = '';
   }
   /** How fast a side charges. Shorter in test mode, and the computer's side depends on the difficulty. */
-  _rate(t) { const g = this.g; return this.held(t) / 620 * (g.test ? 12 : 1) * (t === 1 && !this.pvp ? { easy: 0.55, normal: 0.8, hard: 1.05 }[g.diff] || 0.8 : 1); }
+  _rate(t) { const g = this.g; return this.held(t) / 960 * (g.test ? 12 : 1) * (t === 1 && !this.pvp ? { easy: 0.55, normal: 0.8, hard: 1.05 }[g.diff] || 0.8 : 1); }
   _count(i) { // everyone standing by a generator
     const k = this.G[i].k.p, g = this.g, n = [0, 0], near = (p) => Math.hypot(p.x - k.x, p.z - k.z) < R && Math.abs(p.y - k.y) < 6; for (const s of g.army.list) if (!s.dead && near(s.pos)) n[s.team]++; for (const t of [0, 1]) for (const p of g.targets(1 - t)) if (!p.dead && near(p.head)) n[t] += 2.5; return n;
   }

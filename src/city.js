@@ -259,7 +259,7 @@ export class CityMap extends TrenchMap {
     while (H.length) { const c = pop()[1]; if (c === b) { const o = [b]; let q = b; while (from.has(q)) o.push((q = from.get(q))); return o.reverse(); } if (done.has(c)) continue; done.add(c); for (const e of N[c].e) { if (done.has(e.n)) continue; const t = g.get(c) + e.d * (N[e.n].w || 1); if (t < (g.get(e.n) ?? 1e9)) { from.set(e.n, c); g.set(e.n, t); push([t + h(e.n), e.n]); } } } return null;
   }
   /** Attackers go for the factory; the rest hold streets and windows near them. */
-  order(s, ob) { const r = Math.random(), def = s.team === 1 && !ob.pvp, hall = r < (def ? 0.55 : 0.62), W = this.mid, l = W.filter((k) => !k.busy && (hall ? k.g < 4 : k.g === 4 && Math.hypot(k.x - s.pos.x, k.z - s.pos.z) < 75)); const u = l.filter((k) => k.up); return u.length && !s.K && Math.random() < 0.45 ? u : l.length ? l : W.filter((k) => !k.busy); }
+  order(s, ob) { const o = ob.order?.(s, this); if (o?.length) return o; const r = Math.random(), def = s.team === 1 && !ob.pvp, hall = r < (def ? 0.55 : 0.62), W = this.mid, l = W.filter((k) => !k.busy && (hall ? k.g < 4 : k.g === 4 && Math.hypot(k.x - s.pos.x, k.z - s.pos.z) < 75)); const u = l.filter((k) => k.up); return u.length && !s.K && Math.random() < 0.45 ? u : l.length ? l : W.filter((k) => !k.busy); }
 
   /** Everything past the edge of the battle: dead towers in the haze, some of them still burning. */
   *_skyline() {

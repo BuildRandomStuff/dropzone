@@ -20,7 +20,7 @@ For voice, press **Turn on voice chat** on the start page before you enter VR. I
 
 ## The Trenches
 
-Parachute in and steal the launch code from the pinboard at the back of the enemy bunker. Carry it home, type it on the computer in your command bunker, and get clear.
+Parachute in and steal the launch code from the pinboard at the back of the enemy bunker. Carry it home, type it on the computer in your command bunker, and hold your bunker while the missile is fuelled: about two and a half minutes on medium. Saboteurs will try to cut the launch.
 
 In PvP both teams have a code to steal. Kill the thief and touch the dropped sheet to send yours home. If they start a launch, type their code first to overrule it.
 
@@ -30,7 +30,7 @@ Two battleships in a storm, with a wrecked oil platform between them. Sink their
 
 1. Take a charge from the green locker in your command room. Let go and it clips to your chest.
 2. Cross to their ship: over the gangways, by boat from the dock at your stern, or by air.
-3. Press the charge onto the yellow plate in their **magazine**, **engine room** or **fuel store**, then guard it for 30 seconds. Their crew will try to defuse it.
+3. Press the charge onto the yellow plate in their **magazine**, **engine room** or **fuel store**, then guard it while it ticks: about a minute on medium, 30 seconds in PvP. Their crew will try to defuse it.
 4. Destroy all three and the ship breaks in two and goes down.
 
 They can do the same to you. If a charge is ticking on your ship, hold grip on it for about three seconds to defuse it.
@@ -41,9 +41,9 @@ Fell in? Swim with your hands to a rope net, then grip the ropes and pull yourse
 
 A mountain with a rocket gun on top, and a slope full of snow above each camp. Bury theirs.
 
-1. There are three generators: the **summit**, the **frozen lake** and the **sawmill**. Hold the breaker for about three seconds to take one, or stand next to it with no enemies around.
+1. There are three generators: the **summit**, the **frozen lake** and the **sawmill**. Pull the breaker down to take one, or stand next to it with no enemies around.
 2. Every generator you hold charges your side of the summit gun. Three charge it three times as fast as one.
-3. At 100%, go to the summit and hold the lever for three seconds. Six rockets hit the mountain behind their camp, and the snow comes down.
+3. At 100%, go to the summit and pull the lever. Six rockets hit the mountain behind their camp, and the snow comes down.
 
 They can do the same to you. Against the computer, a gunner runs for the summit when their charge is full. Stop them.
 
@@ -53,24 +53,27 @@ A cable lift runs from each camp to the top. Grab the yellow bar and keep holdin
 
 Broken towers and burnt-out streets around a factory that builds robots. Shut it down.
 
-1. Three valves feed the reactor: the **furnace** and the **boilers** at each end of the hall, and the **gantry** up the stairs. Grab a wheel by its rim and turn it round and round until it closes. You can let go and take a new hold.
-2. When all three are yours, the core unlocks. Take its handle in the middle of the hall and lift it out.
-3. You have about 20 seconds to get out before the factory goes.
+1. Cut the power. Three yellow-topped switch boxes stand out in the streets: pull each switch down. Until then the valves are locked. (PvP skips this step.)
+2. Three valves feed the reactor: the **furnace** and the **boilers** at each end of the hall, and the **gantry** up the stairs. Grab a wheel by its rim and turn it round and round until it closes. You can let go and take a new hold.
+3. With all three shut, the core cools down. Hold the factory until it is cold, almost two minutes on medium. Engineers will come to open the valves again: stop them.
+4. Lift the core out by its handle. It hangs on your back. Now everybody is after you.
+5. Carry it to the cradle in your command bunker. If you go down, it drops where you fell, and they will try to put it back.
 
-Against the computer, the factory finishes its army after about 14 minutes and you lose. Closed valves slow it down. Engineers will come to open them again: stop them.
+Against the computer, the factory finishes its army after about 20 minutes and you lose. Closed valves slow it down.
 In PvP your team must hold all three valves at the same moment.
 
 Most towers have stairs inside, and soldiers use the windows too. The fallen tower is a ramp to the factory roof. Each tall tower has a lookout deck with zip lines: grab the bar and keep holding.
 
 ## Blackwood (a new forest every time)
 
-Nobody has seen this forest before: the hills, the creek, the paths and the ruins are different in every match. A satellite broke up over it, and one of the four crash sites still has its core.
+Nobody has seen this forest before: the hills, the creek, the paths and the ruins are different in every match. A satellite broke into three parts over it: a **power cell**, an **antenna** and a **core**. They lie at three of the four crash sites.
 
-1. Listen. The beeping gets faster and the signal on your wrist gets stronger when you come closer to the core.
-2. Pick it up. Let go and it hangs on your back. If you go down, it drops where you fell.
-3. Carry it to the command bunker in your own base and press it into the **uplink**. Twelve seconds later the strike comes down on the other base.
+1. Listen. The beeping gets faster and the signal on your wrist gets stronger when you come closer to a part.
+2. Pick it up. Let go and it hangs on your back. You can carry one at a time. If you go down, it drops where you fell.
+3. Carry it to the command bunker in your own base and press it into the **uplink**.
+4. With all three in, the uplink charges for two and a half minutes on medium. Thieves will come for the parts. If one is taken, the charging stops until you put it back.
 
-The other side is looking too. If one of their soldiers takes the core, he runs home with it, glowing: stop him and it is yours to pick up.
+The other side is looking too. If one of their soldiers takes a part, he runs home with it, glowing: stop him and it is yours to pick up. You can also steal parts out of their uplink.
 
 ## Dust Base (a new desert every time)
 
@@ -78,7 +81,8 @@ A giant crawler stands between the two camps, and the desert around it is differ
 
 1. The crawler drives for the side with more people next to it. If both sides are there, it slows down or stops.
 2. Climb on deck and hold one of the **throttles** to push harder. Its guns fire at whoever is losing.
-3. Bring it to their gate. If it reaches yours, you lose.
+3. Its engine breaks down twice on the way. Hold the wrench on its side until it runs again.
+4. Bring it to their gate. If it reaches yours, you lose.
 
 ## Headset controls
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { reach } from './pull.js';
 import { Gun, GUNS, gunGeo, gunMaterial, displayGun, gunMat } from './guns.js';
 import { cbox, tube, merge, paint, boxUV, slab } from './geo.js';
 import { V, clamp, rand, gauss, clamp01 } from './util.js';
@@ -32,7 +33,7 @@ export class Weapons {
   gunIn(i) { const h = this.p.hands[i].held; return h?.type === 'gun' ? h.gun : null; }
 
   _tryGrab(i) {
-    const P = this.p, h = P.hands[i], o = P.hands[1 - i], other = this.gunIn(1 - i); let best = 0.17, ext = null; for (const e of this.g.grabs) { if (e.enabled === false || this.g.net.busy(e.obj)) continue; e.at(a); const d = a.distanceTo(h.pos) / (e.r || 1); if (d < best) { best = d; ext = e; } }
+    const P = this.p, h = P.hands[i], o = P.hands[1 - i], other = this.gunIn(1 - i); const ext = reach(this.g, h);
     if (other) { // working on the gun in the other hand comes first
       other.root.updateMatrixWorld(true); const D = other.def, ck = local(other, D.cock.at, a).distanceTo(h.pos), fr = local(other, D.fore, b).distanceTo(h.pos), mg = local(other, D.magAt, c).distanceTo(h.pos); if (!D.cock.fore && !D.nocock && ck < 0.095 && ck < fr) { h.held = { type: 'rack', gun: other, z0: this._along(other, h.pos), back: false }; other.racking = true; P.input.buzz(i, 0.3, 20); return; }
       if (fr < 0.17 && !D.pistol || (D.pistol && fr < 0.1)) { h.held = { type: 'support', gun: other, z0: this._along(other, h.pos), back: false }; P.input.buzz(i, 0.25, 20); this.g.audio.play('grab', { gain: 0.3 }); return; } void mg;
@@ -60,7 +61,7 @@ export class Weapons {
 
   update(dt) {
     const P = this.p, I = this.g.input, g = this.g; this.grenadeCd -= dt; const alive = !P.dead && !g.locked;
-    if (I.xr) for (let i = 0; i < 2; i++) { const s = I.hands[i], h = P.hands[i]; if (!alive) break; if (s.down.grip && (!h.held || h.held.type === 'ext')) { if (!h.held) this._tryGrab(i); } else if (s.down.grip && h.held?.type === 'grenade') h.held.gripped = true; if (s.up.grip && h.held) { if (h.held.type === 'grenade') { if (h.held.gripped) this.drop(i); } else if (!h.held.sticky) this.drop(i); }
+    if (I.xr) for (let i = 0; i < 2; i++) { const s = I.hands[i], h = P.hands[i]; if (!alive) break; if (s.down.grip) h.sq = 0; else h.sq = s.grip > 0.5 ? (h.sq ?? 9) + dt : 9; if (s.down.grip && (!h.held || h.held.type === 'ext')) { if (!h.held) this._tryGrab(i); } else if (!h.held && !s.down.grip && h.sq < 9 && s.grip > 0.5) { const e = reach(g, h, true); if (e && (e.lever || !this.gunIn(1 - i))) { e.grab(i); P.input.buzz(i, 0.4, 25); } } else if (s.down.grip && h.held?.type === 'grenade') h.held.gripped = true; if (s.up.grip && h.held) { if (h.held.type === 'grenade') { if (h.held.gripped) this.drop(i); } else if (!h.held.sticky) this.drop(i); }
       if (i === 0 && s.down.b) this._grenadeKey(0); if (i === 1 && s.down.b) { const gn = this.gunIn(1) || this.gunIn(0); if (gn && gn.hasMag && gn.def.mode !== 'single') this._knock(gn, P.hands[1].vel); } } else this._desktop(dt, alive);
     for (let i = 0; i < 2; i++) this._hand(i, dt, alive); this._stowed(dt); this._mags(dt);
   }
