@@ -1,32 +1,8 @@
 """All guns. guns.py 1 | 2 [names...] [--quick] [--look file]. Gun space: the firing hand is at 0, -Z is forward, +Y is up, metres.
 Every piece has a material, and each gun is split into the parts that move: fix, skin (takes paint), bolt, slide, barrel, mag."""
 import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0])
-from sculpt import *
-start(); m = mirror; hp = np.pi / 2
-# ---------- materials: colour, gloss (under 0.6 counts as metal), how easily edges wear, surface ----------
-MAT = dict(poly=((.021, .021, .023), .80, .12, 'stip'), rub=((.013, .013, .013), .98, 0, 'stip'), steel=((.050, .052, .056), .50, .75, 'brush'), dark=((.020, .020, .022), .54, .8, 'brush'), bright=((.30, .30, .30), .40, .2, 'brush'), grey=((.13, .135, .14), .46, .5, 'brush'), wood=((.150, .058, .020), .66, .25, 'wood'), tan=((.235, .175, .100), .80, .18, 'stip'), olive=((.062, .070, .034), .80, .30, 'stip'), brass=((.46, .27, .075), .38, .1, 'brush'), copper=((.42, .16, .07), .40, 0, 'brush'), red=((.36, .030, .016), .68, .2, 'stip'), glass=((.030, .045, .075), .14, 0, 'none'), white=((.62, .62, .58), .8, 0, 'none'), lead=((.09, .09, .095), .6, .1, 'none'), cloth=((.085, .088, .048), 1., 0, 'weave'))
-NM = list(MAT)
-# ---------- pieces ----------
-def prof(pts, w, r=.003, x=0, taper=0):
-    """a side view given as (z, y) points, as wide as w, with rounded edges"""
-    A = np.array(pts, F); B = np.roll(A, -1, 0); mid, hw = x, w / 2
-    def f(P):
-        z, y = P[2], P[1]; d = np.full(z.shape, 1e9, F); s = np.ones(z.shape, bool)
-        for a, b in zip(A, B):
-            e = b - a; q = np.stack([z - a[0], y - a[1]]); t = np.clip((q[0] * e[0] + q[1] * e[1]) / (e @ e + 1e-12), 0, 1); k = q - np.outer(e, t); d = np.minimum(d, (k * k).sum(0)); c1, c2, c3 = y >= a[1], y < b[1], e[0] * q[1] > e[1] * q[0]; s ^= (c1 & c2 & c3) | (~c1 & ~c2 & ~c3)
-        d = np.sqrt(d) * np.where(s, 1, -1) + r; h = np.abs(P[0] - mid) - hw + r; return np.minimum(np.maximum(d, h), 0) + np.sqrt(np.maximum(d, 0) ** 2 + np.maximum(h, 0) ** 2) - r
-    return f
-def bx(w, h, l, x, y, z, r=.0015, rx=0, rz=0, ry=0): return box((x, y, z), (w / 2, h / 2, l / 2), min(r, w * .45, h * .45, l * .45), rot(rx, ry, rz) if rx or rz or ry else None)
-def tz(r, z0, z1, y=0, x=0, r2=None, e=.0008): return cyl((x, y, z1), (x, y, z0), r if r2 is None else r2, r, e) if r2 is not None else cyl((x, y, z0), (x, y, z1), r, r, e) # along the barrel, r at the front
-def tx(r, x0, x1, y, z, e=.0005): return cyl((x0, y, z), (x1, y, z), r, r, e)
-def ty(r, y0, y1, x, z, e=.0006, r2=None): return cyl((x, y0, z), (x, y1, z), r, r2, e)
-def every(f, p, n, axis=2, o=0):
-    """n copies of f, p apart, the first at o"""
-    def g(P): Q = P.copy(); k = np.clip(np.round((P[axis] - o) / p), 0, n - 1); Q[axis] = P[axis] - o - k * p; return f(Q)
-    return g
-def slots(z0, z1, n, y, h, w=.2, l=.62, x=0): p = (z1 - z0) / n; return every(lambda P: box((x, y, 0), (w, h / 2, p * l / 2), min(h, p * l) * .48)(P), p, n, 2, z0 + p / 2)
-def rail(z0, z1, y, w=.0212): n = int((z1 - z0) / .010); return [('dark', union(bx(w * .8, .006, z1 - z0, 0, y - .001, (z0 + z1) / 2), every(bx(w, .0055, .0054, 0, y + .0042, 0, .0009), .010, n, 2, z0 + .005)))]
-def pin(z, y, hw, r=.0031, s=0): f = tx(r, -hw - .0009, hw + .0009, y, z); return [('dark', cut(f, *([bx(.0024, r * 2.4, .0009, sg * (hw + .0012), y, z, .0002, rx=s) for sg in (-1, 1)] if s else [tx(r * .42, -.1, -hw - .0003, y, z), tx(r * .42, hw + .0003, .1, y, z)])))]
+from parts import *
+start()
 def trig(z=-.040, y=.008, c='dark'): return [(c, prof([(z - .0035, y), (z + .005, y), (z + .0065, y - .013), (z + .002, y - .028), (z - .0045, y - .031), (z - .001, y - .022), (z + .0005, y - .012)], .0072, .0018))]
 def guard(z0, z1, y=-.030, top=.006, c='dark', w=.0105): o = prof([(z0 - .004, top), (z1 + .003, top), (z1 + .003, y + .004), (z1 - .008, y - .003), (z0 + .008, y - .003), (z0 - .004, y + .006)], w, .0015); i = prof([(z0, top + .02), (z1 - .001, top + .02), (z1 - .001, y + .006), (z1 - .010, y + .001), (z0 + .010, y + .001), (z0, y + .008)], .1, .003); return [(c, cut(o, i))]
 def grip(h=.1, z=0, c='poly', w=.0305, panel=None, lean=1.):
@@ -117,22 +93,6 @@ def mini():
     Y = -.060; A = np.arange(6) * np.pi / 3; bar = [tz(.0092, -.765, -.20, Y + np.sin(a) * .034, np.cos(a) * .034) for a in A]; bore = [tz(.0050, -.80, -.74, Y + np.sin(a) * .034, np.cos(a) * .034) for a in A]; clamp_ = lambda z, t, r: cut(tz(r, z - t, z + t, Y, e=.002), *[tz(.0105, z - .1, z + .1, Y + np.sin(a + hp / 3) * .047, np.cos(a + hp / 3) * .047) for a in A]); return dict(axis=(0, Y), fix=S_(('poly', blend(.002, tz(.0155, -.058, .058, .0, e=.004), *[torus((0, 0, -.048 + i * .012), (0, 0, 1), .0150, .0016) for i in range(9)])), ('steel', blend(.004, *[prof([(z - .009, .008), (z + .009, .008), (z + .012, -.050), (z - .012, -.050)], .0300, .004) for z in (-.065, .065)])), ('dark', blend(.002, bx(.026, .010, .140, 0, .018, 0, .004), bx(.010, .012, .018, 0, .022, -.040, .003))), ('red', bx(.008, .006, .012, 0, .0265, -.040, .002)), ('steel', cut(tz(.0450, .0, .100, Y, e=.005), *[tz(.0042, .09, .2, Y + np.sin(a) * .034, np.cos(a) * .034) for a in A])), ('dark', union(tz(.0300, .095, .118, Y, e=.004), *[tz(.0052, .094, .104, Y + np.sin(a + .5) * .038, np.cos(a + .5) * .038) for a in A])), ('steel', blend(.003, bx(.020, .096, .020, 0, .030, -.170, .004), bx(.034, .014, .034, 0, -.006, -.170, .004))), ('poly', blend(.002, tz(.0140, -.258, -.142, .090, e=.005), *[torus((0, .090, -.245 + i * .012), (0, 0, 1), .0136, .0016) for i in range(9)])), ('rub', chain([(-.040, -.070, .070), (-.075, -.090, .060), (-.090, -.150, .040), (-.060, -.180, .050)], [.0075] * 4, .004)), ('dark', every(torus((-.0, 0, 0), (0, 0, 1), .001, .0005), 1, 1, 2, 5)), ('brass', union(tx(.0060, -.052, -.040, -.066, .072)))), skin=S_(('olive', cut(blend(.002, tz(.0600, -.205, .002, Y, e=.006), torus((0, Y, -.190), (0, 0, 1), .0600, .0035), torus((0, Y, -.012), (0, 0, 1), .0600, .0035), bx(.060, .050, .120, .0, -.112, -.066, .006)), *[every(tx(.0085, -.1, .1, Y + .0, 0), .030, 5, 2, -.165)], tz(.0520, -.3, -.17, Y))), ('steel', m(every(bx(.005, .012, .010, .0325, -.120, 0, .002), .030, 4, 2, -.110)))), barrel=S_(('steel', cut(union(*bar), *bore)), ('dark', union(clamp_(-.735, .007, .0500), clamp_(-.560, .006, .0480), clamp_(-.380, .006, .0480), tz(.0130, -.74, -.20, Y), tz(.0480, -.215, -.195, Y, e=.002)))), mag=S_(('olive', blend(.0015, cut(bx(.150, .158, .170, 0, -.242, .050, .008), m(bx(.008, .100, .120, .0745, -.244, .050, .010))), *[bx(.153, .005, .173, 0, y, .050, .0015) for y in (-.172, -.310)])), ('dark', union(bx(.040, .010, .010, 0, -.160, .050, .003), bx(.030, .030, .005, 0, -.190, -.0375, .002))), ('white', union(*[bx(.0008, .004, .030, -.0712, -.235 - i * .012, .040 + (i % 2) * .008, .0003) for i in range(3)])), belt([(.050, -.168, .010), (.060, -.145, .006), (.058, -.122, .0), (.046, -.104, -.004), (.034, -.100, -.010)], 9)))
 @gun
 def mule(): return dict(fix=S_(grip(.101), guard(-.072, -.013, -.028, .012), trig(-.042, .012), ('poly', bx(.022, .034, .064, 0, .028, -.022, .005)), ('wood', blend(.004, prof([(-.228, .046), (-.184, .046), (-.168, -.050), (-.180, -.060), (-.200, -.060), (-.212, -.040)], .0310, .010), bx(.033, .006, .03, 0, .030, -.204, .002))), ('wood', cut(blend(.002, tz(.0350, -.142, .102, .075, e=.006)), tz(.0305, -.3, .3, .075), every(torus((0, .075, 0), (0, 0, 1), .0355, .0012), .012, 18, 2, -.122))), ('steel', union(*[blend(.002, torus((0, .075, z), (0, 0, 1), .0325, .0030), bx(.014, .012, .012, 0, .042, z, .002)) for z in (-.155, .115, -.245)], cut(cyl((0, .075, .400), (0, .075, .510), .0310, .0660, .001), cyl((0, .075, .398), (0, .075, .515), .0285, .0640, .001)), cut(tz(.0365, -.396, -.366, .075, e=.002), tz(.0275, -.5, .5, .075)))), ('dark', blend(.002, bx(.012, .052, .030, -.040, .118, -.120, .003), tx(.0075, -.040, -.020, .096, -.120))), *[(k, move(f, (-.040, 0, 0))) for k, f in scope(-.120, .152, .125, .0120, False, 1.35)], ('dark', union(prof([(-.350, .104), (-.334, .104), (-.338, .134), (-.344, .136)], .004, .001), cut(bx(.018, .026, .004, 0, .118, .062, .001), bx(.004, .014, .01, 0, .128, .062, .0005)))), loop(0, .036, .300), loop(0, .036, -.330), ('cloth', chain([(0, .028, -.330), (.02, -.03, -.16), (.03, -.05, .08), (0, .028, .300)], [.0040] * 4, .004))), skin=S_(('olive', cut(tz(.0300, -.385, .410, .075, e=.001), tz(.0272, -.5, .5, .075))), ('white', inter(union(*[bx(.0300, .0035, .050 - i * .016, -.022, .086 - i * .008, .250, .0005) for i in range(3)]), lambda P: np.abs(length(np.stack([P[0], P[1] - .075])) - .0300) - .0005))), barrel=[('dark', cut(tz(.0290, -.397, -.380, .075), tz(.0262, -.5, .5, .075)))], mag=S_(('olive', blend(.002, cyl((0, .075, -.640), (0, .075, -.560), .0120, .0425, .002), cyl((0, .075, -.562), (0, .075, -.490), .0425, .0230, .002))), ('dark', union(tz(.0430, -.570, -.556, .075, e=.002), tz(.0105, -.668, -.636, .075, e=.003), torus((0, .075, -.498), (0, 0, 1), .0235, .0022))), ('brass', cone((0, .075, -.668), (0, .075, -.682), .0070, .0045)), ('steel', tz(.0185, -.495, -.360, .075)), ('white', torus((0, .075, -.535), (0, 0, 1), .0352, .0012))))
-# ---------- finish ----------
-def wood(P): q = P * np.array([[9], [7], [1.1]], F); r = noise(q, .045, 7); return np.sin(r * 9 + noise(P * np.array([[30], [30], [2]], F), .05, 8) * 1.5)
-def finish(ps):
-    idx = np.array([NM.index(k) for k, _ in ps]); fs = [f for _, f in ps]; U = union(*fs); tab = np.array([[*MAT[k][0], MAT[k][1], MAT[k][2]] for k in NM], F); isw = NM.index('wood')
-    def which(P): D = np.stack([f(P) for f in fs]); return idx[D.argmin(0)]
-    def tint(P, N):
-        k = which(P); c = tab[k].T.copy(); w = c[4]; c = c[:4]; e1 = np.clip((U(P - N * .0016) + .0016) / .0016 * 1.5 - .30, 0, 1); n1 = noise(P, .009, 21); n2 = noise(P, .0028, 22); metal = tab[k, 3] < .6; e = np.clip(e1 * 1.25 + n1 * .30 + n2 * .25 - .28, 0, 1) * w; scr = np.clip(noise(P * np.array([[5], [5], [1]], F), .010, 23) * 2.2 - 1.55, 0, 1) * w * .8; e = np.clip(e + scr, 0, 1); hi = np.where(metal, np.array([[.27], [.265], [.255], [.40]], F), c * np.array([[2.1], [2.0], [1.9], [1]], F) + np.array([[.02], [.018], [.015], [0]], F)); c = c * (1 - e) + hi * e
-        W = k == isw
-        if W.any(): g = wood(P[:, W]); c[:3, W] *= 1 + .38 * g; c[3, W] *= 1 - .05 * g
-        c[:3] *= 1 + .16 * n1 + .08 * n2; d = np.clip(noise(P, .030, 24) - .10, 0, 1) * .35; c[:3] = c[:3] * (1 - d) + np.array([[.060], [.046], [.032]], F) * d; c[3] = np.clip(c[3] + d * .5, .1, 1); return c
-    def fine(P):
-        k = which(P); kind = np.array([['none', 'stip', 'brush', 'wood', 'weave'].index(MAT[a][3]) for a in NM])[k]; h = np.zeros(P.shape[1], F)
-        for n, f in ((1, lambda Q: .00013 * noise(Q, .0011, 31)), (2, lambda Q: .00003 * noise(Q * np.array([[6], [6], [1]], F), .004, 32) + .00005 * noise(Q, .006, 33)), (3, lambda Q: .00012 * wood(Q)), (4, lambda Q: .00016 * np.sin(Q[2] * 2400) * np.sin(Q[1] * 2400))):
-            w = kind == n; h[w] = f(P[:, w])
-        return h
-    return U, tint, fine
 SETS = {'1': ['stinger', 'hammer', 'buzz', 'wasp', 'kv', 'patriot', 'lynx', 'scarab', 'flare'], '2': ['longbow', 'reaper', 'boom', 'breacher', 'mauler', 'buzzsaw', 'mini', 'mule']}
 SEC = sys.argv[1]; names = [n for n in SETS[SEC] if n in sys.argv] or SETS[SEC]; Q = '--quick' in sys.argv; full = len(names) == len(SETS[SEC]) and not Q; allp, items, ax = [], {}, {}
 if '--check' in sys.argv:
