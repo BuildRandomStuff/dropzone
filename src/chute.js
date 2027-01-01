@@ -32,6 +32,9 @@ export function cutChute(g) {
   const P = g.player; if (P.mode !== 'chute' || g.chuteT < 0.8) return false; P.mode = 'fall'; g.cut = 1; g.cutT = 0; g.chuteGone = 2.2; g.audio.play('whoosh', { gain: 0.7, rate: 1.5 }); g.audio.play('rackFwd', { gain: 0.9, rate: 0.7 }); g.input.buzz(0, 1, 120); g.input.buzz(1, 1, 120); g.say('LINES CUT', 2.5, true, g.input.xr ? 'Grab your chest strap or press A for the reserve' : 'Space opens your reserve'); return true;
 }
 
+/** How much a landing hurts. After you cut your own lines it takes ten times the height to do the same harm. */
+export function landing(vy, own) { if (own) vy = Math.sqrt(SINK * SINK + Math.max(0, vy * vy - SINK * SINK) / 10); return vy > 10 ? (vy - 9) * 9.5 : 0; }
+
 export function dropping(g, dt) {
   const P = g.player, I = g.input, M = g.map;
   if (P.mode === 'fall') {
@@ -49,5 +52,5 @@ export function dropping(g, dt) {
     const o = smooth(0, 1.3, g.chuteT), C = g.chute; C.position.copy(P.head); C.position.y += 5 * (0.5 + 0.5 * o); C.scale.set(o, 0.5 + o * 0.5, o); C.rotation.set(clamp(-P.vel.length() * 0.006 + 0.12, -0.1, 0.12), g.head, g.turn * 0.28, 'YXZ'); g.audio.loop('wind', 'wind', 0.3, { rate: 0.8 });
   }
   const vy = -P.vel.y, was = P.mode; a.copy(P.vel).multiplyScalar(dt); P.grounded = false; P.moveBody(a); P._sync(); P._bounds(); for (const q of P.hands) { q.pos.copy(q.raw); q.prev.copy(q.raw); q.last.copy(q.raw); } const h = P.head.y - M.height(P.head.x, P.head.z); if (h >= 0.95 && !P.grounded) return;
-  P.mode = 'ground'; P.worstHit = 0; P.vel.multiplyScalar(0.25); g.audio.loop('wind', 'wind', 0.1, { rate: 0.7 }); g.audio.play('dirt', { gain: 1 }); I.buzz(0, 0.8, 90); I.buzz(1, 0.8, 90); if (was === 'chute') g.chuteGone = 1.6; for (const q of P.hands) { q.last.copy(q.raw); q.was = false; } const cut = g.cut; g.cut = 0; if (g.phase === 'drop') g.landed(); if (was === 'fall' && vy > 10) { g.shake(0.8); P.damage((vy - 9) * 9.5, {}); if (P.dead) g.say('CUT TOO HIGH', 4, true, 'Open your reserve next time'); } else if (cut && !P.dead) g.onStunt?.();
+  P.mode = 'ground'; P.worstHit = 0; P.vel.multiplyScalar(0.25); g.audio.loop('wind', 'wind', 0.1, { rate: 0.7 }); g.audio.play('dirt', { gain: 1 }); I.buzz(0, 0.8, 90); I.buzz(1, 0.8, 90); if (was === 'chute') g.chuteGone = 1.6; for (const q of P.hands) { q.last.copy(q.raw); q.was = false; } const cut = g.cut; g.cut = 0; if (g.phase === 'drop') g.landed(); if (was === 'fall' && vy > 10) { g.shake(0.8); const hit = landing(vy, cut === 1); if (hit > 0) P.damage(hit, {}); else if (cut) g.onStunt?.(); if (P.dead) g.say('CUT TOO HIGH', 4, true, 'Open your reserve next time'); } else if (cut && !P.dead) g.onStunt?.();
 }

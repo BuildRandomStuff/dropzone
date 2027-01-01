@@ -61,7 +61,7 @@ A cable lift runs from each camp to the top. Grab the yellow bar and keep holdin
 | Knife | Left side of your chest |
 | Grenade | Y, lift it to your mouth, trigger to pull the pin, squeeze grip, throw |
 | Parachute | Grab your chest strap or press A. Look at the ground where you want to land and it takes you there |
-| Cut your parachute | Swing your knife above your head. You have one spare |
+| Cut your parachute | Swing your knife above your head. You have one spare. Falls from under about 29 metres don't hurt |
 | Tanks, helicopters, planes | Thumbsticks or the levers, your choice. Guns follow your eyes. B gets you out |
 | Boats | Grab the levers. B gets you out |
 | Trucks | Grab the steering wheel and turn it. Right trigger drives, left trigger brakes and backs up, X is the horn. Soldiers near you climb in the back |
