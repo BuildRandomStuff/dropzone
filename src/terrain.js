@@ -36,7 +36,7 @@ export class Terrain {
     const R = this.rand;
     for (let j = 0; j < L; j++) {
       for (let i = 0; i < W; i++) {
-        const x = i - HX, z = j - HZ, az = Math.abs(z), ax = Math.abs(x); let h = (fbm(x * 0.018 + 40, z * 0.018 + 40, 4, 11) - 0.5) * 6 + (fbm(x * 0.09 + 9, z * 0.09 + 9, 3, 12) - 0.5) * 1.1;
+        const x = i - HX, z = j - HZ, az = Math.abs(z), ax = Math.abs(x); if (this.shape) { this.H[j * W + i] = this.shape(x, z); continue; } let h = (fbm(x * 0.018 + 40, z * 0.018 + 40, 4, 11) - 0.5) * 6 + (fbm(x * 0.09 + 9, z * 0.09 + 9, 3, 12) - 0.5) * 1.1;
         h *= 1 - 0.8 * smooth(135, 158, az) * (1 - smooth(110, 135, ax) * 0.6); h += smooth(178, 200, ax) * 9 * (0.5 + 0.7 * noise(z * 0.03, 3, 5)) + smooth(290, 300, az) * 4; this.H[j * W + i] = h;
       }
       if (j % 12 === 0) yield { p: 0.3 * j / L, label: 'Shaping the front' };
@@ -76,6 +76,7 @@ export class Terrain {
   /** Swap patches between fine and light ground as you move. */
   lod(cam, near) { const F = this.far; if (!F) return; let key = ''; const up = Math.max(0, cam.y - 30) * 0.8; for (const c of this.chunks) { const d = Math.hypot(Math.max(c.x0 - cam.x, cam.x - c.x0 - CH, 0), Math.max(c.z0 - cam.z, cam.z - c.z0 - CH, 0)) + up; c.mesh.visible = d < near + (c.mesh.visible ? 8 : 0); key += c.mesh.visible ? '1' : '0'; } if (key === F.key) return; F.key = key; const D = F.g.index.array; let k = 0; for (const c of this.chunks) if (!c.mesh.visible) { const o = c.i * F.per; for (const v of this.fI) D[k++] = v + o; } F.g.setDrawRange(0, k); F.g.index.needsUpdate = true; }
   material(cut) {
+    if (this.surface) return this.surface();
     const m = new THREE.MeshStandardMaterial({ map: TEX.mud.map, normalMap: TEX.mud.normal, normalScale: new THREE.Vector2(1.25, 1.25), roughness: 0.95, metalness: 0, envMapIntensity: 1.0 });
     m.onBeforeCompile = (s) => {
       s.uniforms.tGrass = { value: TEX.grass.map }; s.uniforms.tNoise = { value: TEX.clouds }; if (cut) s.uniforms.tCut = { value: this.cutTex };
@@ -109,6 +110,7 @@ export class Terrain {
       const x = p[k * 3], z = p[k * 3 + 2]; if (x < xa || x > xb || z < za || z > zb) continue; p[k * 3 + 1] = this.base(x, z); const t = this.trench(x, z), d = t.d, half = t.half;
       let nx = this.base(x - 0.6, z) - this.base(x + 0.6, z), nz = this.base(x, z - 0.6) - this.base(x, z + 0.6), ny = 1.2; const l = Math.hypot(nx, ny, nz); N[k * 3] = nx / l; N[k * 3 + 1] = ny / l; N[k * 3 + 2] = nz / l;
       U[k * 2] = x * 0.42; U[k * 2 + 1] = z * 0.42; const az = Math.abs(z), ax = Math.abs(x), lap = this.base(x - 2, z) + this.base(x + 2, z) + this.base(x, z - 2) + this.base(x, z + 2) - 4 * this.base(x, z), si = clamp(Math.round(z) + HZ, 0, L - 1) * W + clamp(Math.round(x) + HX, 0, W - 1), sc = this.scorch[si] / 255;
+      if (this.splat) { this.splat(S, k * 3, x, z, ny / l, lap, sc); continue; }
       let grass = smooth(80, 132, az) * 0.62 + smooth(92, 126, ax) * 0.8 - (d < half + 2.5 ? 0.7 : 0) - sc - (this.mask[si] && d > 4 ? 0.35 : 0); grass += (noise(x * 0.05, z * 0.05, 31) - 0.5) * 0.5;
       S[k * 3] = clamp01(grass); S[k * 3 + 1] = clamp01(0.3 + lap * 0.45 - (nz * nz + nx * nx) * 0.3); S[k * 3 + 2] = clamp(1 - Math.max(0, lap) * 0.13, 0.6, 1) * (1 - sc * 0.5);
     }

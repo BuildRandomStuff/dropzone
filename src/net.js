@@ -6,7 +6,7 @@ import { cleanEv } from './weather.js';
 
 // Friends connect straight to each other. The player who makes the code runs the battle for everyone.
 // PeerJS's free public server is used only to introduce the two headsets to each other.
-const PRE = 'dropzone-v2-', VER = 7, MAX = 6;
+const PRE = 'dropzone-v2-', VER = 8, MAX = 6;
 export const TEAMS = [{ name: 'GREEN TEAM', col: '#9fe0a6' }, { name: 'RED TEAM', col: '#ff8a6a' }];
 export const cleanCode = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 const NAMES = ['Viper', 'Moose', 'Ghost', 'Rocket', 'Badger', 'Falcon', 'Tank', 'Comet', 'Bishop', 'Wolf', 'Ember', 'Rhino'];
@@ -96,7 +96,7 @@ export class Net {
   on_jump() { if (this.g.phase === 'plane') this.g._jump(); }
   on_ready(m) { const k = this.mates.get(m.f); if (k) k.ready = true; }
   on_land() { this.landOk = true; }
-  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') return; if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
+  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') return; if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink', 'bury'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
   on_say(m) { if (!this.live) return; this.g.say(m.a, m.s, m.b, m.c); if (m.k !== undefined) { const o = this.g.objective; o.siren = m.k; o.sirenAt = this.g.map.bases[m.m].mast; } }
   /** Everyone still falling has their map loaded? A slow friend holds the others for a minute at most. */
   allReady() { if (!this.on || this.solo) return true; if (this.guest) return !!this.landOk; for (const m of this.mates.values()) if (m.ph === 1 && !m.ready && this.g.fallT < 60) return false; return true; }

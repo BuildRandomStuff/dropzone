@@ -2,7 +2,7 @@ import { xr } from './xr-lib.mjs'; const g = await xr(8179, { test: true }), { p
 await page.evaluate(async () => {
   const P = game.player; window.W = game.wounds; window.rnd = Math.random; window.V3 = P.head.constructor; window.pose = async () => { await T.move(0, T.rel(-0.3, -0.35, -0.45)); await T.move(1, T.rel(0.3, -0.35, -0.45)); };
   window.shot = (i, f, dmg = 20) => { const h = P.hands[i].pos, s = new V3(i ? 0.2 : -0.2, -0.24, 0.04).applyAxisAngle({ x: 0, y: 1, z: 0 }, P.bodyYaw).add(P.head), at = s.lerp(h, f); if (f < 1) at.y -= Math.sin(f * 3.14) * 0.06; const d = new V3(i ? -1 : 1, 0, 0).applyAxisAngle({ x: 0, y: 1, z: 0 }, P.bodyYaw), from = at.clone().addScaledVector(d, -1.2); game.shoot({ from, dir: d, dmg, by: 'enemy', team: 1, range: 60, weapon: 'rifle' }); };
-  window.fresh = async () => { W.reset(); P.heal(); await pose(); };
+  for (const h of game.map.howitzers) h.t = 1e9; window.fresh = async () => { W.reset(); P.heal(); await pose(); };
 });
 const h = await page.evaluate(async () => { const P = game.player; await fresh(); shot(0, 1); const o = { hp: P.hp, slow: P.slow, lost: [...P.lost] }; shot(1, 1); o.both = P.slow; await T.tick(2); return o; }); check('a shot in the hand slows you down a little', h.slow < 1 && h.slow > 0.8 && h.both < h.slow && !h.lost[0] && h.hp < 100, h);
 const k = await page.evaluate(async () => { const P = game.player; await fresh(); Math.random = () => 0.99; shot(0, 0.6, 8); const kept = !P.lost[0]; Math.random = rnd; let n = 0; for (let i = 0; i < 400; i++) { W.reset(); P.hp = 100; W.take(0, false); n += P.lost[0]; } return { kept, rate: n / 400 }; }); check('an arm is only blown off some of the time', k.kept && k.rate > 0.2 && k.rate < 0.45, k);

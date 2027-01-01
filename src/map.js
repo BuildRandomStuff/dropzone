@@ -37,6 +37,9 @@ class Site {
 
 const TEAM = [{ s: 1, cloth: 0x59603f, sign: 'ALLIED' }, { s: -1, cloth: 0x5b3b34, sign: 'ENEMY' }];
 
+/** Ground levelled for everything in a base, seen from its own side. */
+export const BASE_PADS = [[0, 220, 11], [26, 222, 6], [-26, 222, 6], [-58, 186, 9], [62, 218, 8], [16, 204, 5], [-72, 224, 8], [14, 176, 5], [-14, 176, 5], [-96, 166, 4], [-76, 168, 4], [62, 168, 4], [82, 166, 4], [102, 168, 4], [36, 78, 5], [-34, 78, 5], [-102, 200, 4], [98, 200, 4]];
+
 export class TrenchMap {
   constructor(scene, quality) {
     this.scene = scene; this.quality = quality; this.group = new THREE.Group(); this.terrain = new Terrain(11); this.world = new World(this.terrain.height); this.world.maxH = 24; this.batch = new Batcher(64); this.mats = worldMaterials(); this.R = rng(99);
@@ -49,7 +52,7 @@ export class TrenchMap {
   *build() {
     const T = this.terrain, R = this.R; const trenches = this._layout(); const craters = [];
     for (let i = 0; i < 130; i++) { const x = lerp(-125, 125, R()), z = lerp(-150, 150, R() * 0.5 + R() * 0.5); if (Math.abs(z) > 38 && R() < 0.35) continue; const r = 1.6 + R() * R() * 5; if (T.trench(x, z).d < r + 2) continue; craters.push({ x, z, r, d: Math.min(1.9, r * 0.36 + 0.2) }); }
-    const pads = []; for (const t of TEAM) for (const [x, z, r] of [[0, 220, 11], [26, 222, 6], [-26, 222, 6], [-58, 186, 9], [62, 218, 8], [16, 204, 5], [-72, 224, 8], [14, 176, 5], [-14, 176, 5], [-96, 166, 4], [-76, 168, 4], [62, 168, 4], [82, 166, 4], [102, 168, 4], [36, 78, 5], [-34, 78, 5], [-102, 200, 4], [98, 200, 4]]) pads.push({ x: x * t.s, z: z * t.s, r, f: 6 });
+    const pads = []; for (const t of TEAM) for (const [x, z, r] of BASE_PADS) pads.push({ x: x * t.s, z: z * t.s, r, f: 6 });
     pads.push({ x: 8, z: 0, r: 7, f: 5 });
     const ch = (s) => ({ half: 4.2, pts: [[-150 * s, 190 * s, 0], [-132 * s, 160 * s, 1.6], [-122 * s, 90 * s, 2.9], [-130 * s, 30 * s, 3], [-119 * s, -40 * s, 3], [-127 * s, -110 * s, 2.8], [-112 * s, -168 * s, 2.2], [-100 * s, -190 * s, 0]] });
     this.streams = [ch(1), ch(-1)];
@@ -224,7 +227,7 @@ export class TrenchMap {
   }
 }
 const P2 = V(), far0 = (k) => 30 + k * 0.5;
-const lampGeo = () => (lampGeo.g ||= boxUV(cbox(0.5, 0.06, 0.12, 0.01), 1));
+export const lampGeo = () => (lampGeo.g ||= boxUV(cbox(0.5, 0.06, 0.12, 0.01), 1));
 
 /** Steel sliding door worked by big buttons inside and out. Closed doors keep shells and bullets out. */
 export class BlastDoor {

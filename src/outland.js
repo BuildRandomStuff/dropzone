@@ -8,7 +8,7 @@ import { V, clamp, fbm, lerp, noise, rng, smooth } from './util.js';
 export const FAR = 1700; const STEP = 25, W = FAR * 2 / STEP + 1;
 /** Ground height outside the playable map, joined smoothly to its edge. */
 export function outer(T, x, z) {
-  const d = Math.hypot(Math.max(Math.abs(x) - HX, 0), Math.max(Math.abs(z) - HZ, 0)), e = T.edge(clamp(x, -HX, HX), clamp(z, -HZ, HZ)), r = Math.hypot(x, z); const h = (fbm(x * 0.0042 + 90, z * 0.0042 + 90, 3, 91) - 0.46) * 62 + smooth(1050, 1650, r) * (70 + 190 * noise(x * 0.0035 + 30, z * 0.0035 + 30, 92)); return lerp(e, h, smooth(0, 95, d));
+  const d = Math.hypot(Math.max(Math.abs(x) - HX, 0), Math.max(Math.abs(z) - HZ, 0)), e = T.edge(clamp(x, -HX, HX), clamp(z, -HZ, HZ)), r = Math.hypot(x, z); if (T.outside) return T.outside(x, z, d, e); const h = (fbm(x * 0.0042 + 90, z * 0.0042 + 90, 3, 91) - 0.46) * 62 + smooth(1050, 1650, r) * (70 + 190 * noise(x * 0.0035 + 30, z * 0.0035 + 30, 92)); return lerp(e, h, smooth(0, 95, d));
 }
 const river = (z) => -640 + Math.sin(z * 0.0042) * 130 + Math.sin(z * 0.011) * 40, road = (z) => Math.sin(z * 0.0036) * 90 * smooth(300, 700, Math.abs(z));
 const TOWNS = [[70, 620], [-250, 980], [420, 260], [-420, -190], [60, -660], [380, -900], [-760, 420], [820, 560], [900, -380]];
@@ -22,7 +22,7 @@ function paintLand(seed) {
   g.save(); g.filter = 'blur(26px)'; g.fillStyle = '#5b4c3b'; g.fillRect(px(-HX - 190), px(-HZ - 90), (HX + 190) * 2 * s, (HZ + 90) * 2 * s); g.restore(); for (let i = 0; i < 900; i++) { const a = R() * 6.28, d = 190 + R() * R() * 420, x = Math.cos(a) * d * 1.05, z = Math.sin(a) * d * 1.3, r = (1.5 + R() * 4) * s * 1.6; g.fillStyle = 'rgba(38,31,24,.65)'; g.beginPath(); g.arc(px(x), px(z), r, 0, 7); g.fill(); g.strokeStyle = 'rgba(130,112,88,.5)'; g.lineWidth = 0.8; g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-const treeTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), R = rng(5); g.fillStyle = '#2e261c'; g.fillRect(60, 84, 8, 44); for (let i = 0; i < 520; i++) { const y = 8 + R() * 92, w = 6 + (y - 8) * 0.5, x = 64 + (R() - 0.5) * 2 * w; g.fillStyle = `hsl(${74 + R() * 28} ${16 + R() * 14}% ${13 + R() * 15 + (x < 64 ? 5 : 0)}%)`; g.beginPath(); g.ellipse(x, y, 5 + R() * 4, 2.5 + R() * 3, (R() - 0.5), 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+export const treeTex = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), R = rng(5); g.fillStyle = '#2e261c'; g.fillRect(60, 84, 8, 44); for (let i = 0; i < 520; i++) { const y = 8 + R() * 92, w = 6 + (y - 8) * 0.5, x = 64 + (R() - 0.5) * 2 * w; g.fillStyle = `hsl(${74 + R() * 28} ${16 + R() * 14}% ${13 + R() * 15 + (x < 64 ? 5 : 0)}%)`; g.beginPath(); g.ellipse(x, y, 5 + R() * 4, 2.5 + R() * 3, (R() - 0.5), 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 
 export function* outland(map) {
   const T = map.terrain, R = rng(41), H = new Float32Array(W * W); for (let j = 0; j < W; j++) { for (let i = 0; i < W; i++) { const x = i * STEP - FAR, z = j * STEP - FAR; if (Math.abs(x) < HX && Math.abs(z) < HZ) continue; const q = Math.abs(x - river(z)); H[j * W + i] = outer(T, x, z) - (1 - smooth(18, 60, q)) * 7 - (Math.abs(x) <= HX && Math.abs(z) <= HZ ? 0.25 : 0); } if (j % 12 === 0) yield {}; }

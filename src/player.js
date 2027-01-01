@@ -36,7 +36,7 @@ export class Player {
   }
   _push(step) {
     const w = this.world; if (!w) return; w.query(this.head.x, this.head.z, 0.5, tmpBoxes);
-    for (const [dy, r] of [[0, HEAD_R], [BODY_Y, BODY_R]]) { d2.copy(this.head); d2.y += dy; f1.copy(d2); if (w.resolve(d2, r, n1, tmpBoxes, this.ignore)) { f1.subVectors(d2, f1); this.rig.position.add(f1); this.head.add(f1); if (n1.y > 0.45) this.grounded = true; const vn = this.vel.dot(n1); if (vn < 0) { if (vn < -this.worstHit) this.worstHit = -vn; this.vel.addScaledVector(n1, -vn); } if (step) { const sn = step.dot(n1); if (sn < 0) step.addScaledVector(n1, -sn); } } }
+    for (const [dy, r] of [[0, HEAD_R], [BODY_Y, BODY_R]]) { d2.copy(this.head); d2.y += dy; f1.copy(d2); if (w.resolve(d2, r, n1, tmpBoxes, this.ignore)) { f1.subVectors(d2, f1); this.rig.position.add(f1); this.head.add(f1); if (n1.y > 0.45) { this.grounded = true; (this.slope ||= V()).copy(n1); } const vn = this.vel.dot(n1); if (vn < 0) { if (vn < -this.worstHit) this.worstHit = -vn; this.vel.addScaledVector(n1, -vn); } if (step) { const sn = step.dot(n1); if (sn < 0) step.addScaledVector(n1, -sn); } } }
   }
 
   update(dt) {
@@ -53,7 +53,10 @@ export class Player {
   /** Arm locomotion: hands that touch something stay put, and your body moves instead. */
   _arms(dt) {
     const w = this.world, sx = this.rig.position.x, sy = this.rig.position.y, sz = this.rig.position.z; this.grounded = false; this.vel.y -= GRAV * dt; d1.copy(this.vel).multiplyScalar(dt); this.moveBody(d1); this._sync();
-    if (this.grounded && !this.hands[0].was && !this.hands[1].was) { const k = Math.exp(-5.5 * dt); this.vel.x *= k; this.vel.z *= k; }
+    if (this.grounded && !this.hands[0].was && !this.hands[1].was) {
+      const k = Math.exp(-5.5 * dt), n = this.slope; this.vel.x *= k; this.vel.z *= k;
+      // The ground grips you on a hillside: take away exactly what gravity added downhill, so you rest between two arm strokes but wind and blasts still push you.
+      if (n.y > 0.7 && n.y < 0.998) { const f = GRAV * dt * k; this.vel.x -= f * n.y * n.x; this.vel.z -= f * n.y * n.z; this.vel.y = this.vel.y * k + f * (1 - n.y * n.y); if (this.vel.length() < 0.12 && Math.hypot(this.rig.position.x - sx, this.rig.position.y - sy, this.rig.position.z - sz) < 0.03) { this.rig.position.set(sx, sy, sz); this.vel.set(0, 0, 0); this._sync(); } } }
     const drop = 2 * GRAV * dt * dt; let cnt = 0; const mx = V();
     for (let i = 0; i < 2; i++) { const h = this.hands[i]; h.now = false; if (!this.input.hands[i].active || this.lost?.[i]) continue; d1.subVectors(h.raw, h.last); d1.y -= drop; if (w.sphereCast(h.last, d1, HAND_R, f1, n1, this.ignore)) { if (h.was) mx.add(d2.subVectors(h.last, h.raw)); else { mx.add(d2.subVectors(f1, h.raw)); const sp = d1.length() / dt; h.normal = n1.clone(); this._slap(i, h, sp); } h.now = true; cnt++; } }
     if (cnt) this.vel.set(0, 0, 0); if (cnt === 2) mx.multiplyScalar(0.5); if (mx.lengthSq() > 0.36) mx.setLength(0.6); this.moveBody(mx); this._sync();

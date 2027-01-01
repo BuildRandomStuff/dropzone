@@ -31,6 +31,14 @@ export function* scenery(map) {
     const s = new Site(map, -78, 6, 0.9), A = airframe('gunship', true); for (const [g, mat, tint] of [[A, 'metal', 0x6f6a5f]]) s.geo(g, mat, 0, 0.9, 0, { tint, rz: 0.24, rx: 0.07 }); s.solid('metal', 2.6, 2.4, 9, 0, 0.9, 0, { tint: 0x4a4740, ghost: false }); map.fires.push({ p: s.pt(4.5, 1.3, -1), k: 1.2 }, { p: s.pt(0, 2.3, 3), k: 1.8 }); map.cover.push({ x: -76, z: 2, r: 0 }); for (let i = 0; i < 18; i++) s.geo(std(cbox(0.3 + R(), 0.05, 0.2 + R() * 0.7, 0.01)), 'metal', (R() - 0.5) * 20, 0.05, 6 + R() * 11, { rx: R(), ry: R() * 3, tint: 0x6b675c });
   }
   yield {};
+  yield* airfield(map);
+  for (const s of [1, -1]) for (const [x, z] of [[-88, 34], [80, 30]]) { const p = new Site(map, x * s, z * s, s > 0 ? 0 : Math.PI); map._gunPit(p, 2); map._crates(x * s + 1, z * s + 0.4, p.y, 0.4, 2); map.cover.push({ x: x * s, z: z * s, r: 0 }); }
+  for (const s of [1, -1]) for (const z of [62, -18]) { const x = -(z > 0 ? 126 : 121) * s, b = new Site(map, x, z * s, 0, Math.max(T.base(x - 8, z * s), T.base(x + 8, z * s)) + 0.1); for (let i = 0; i < 18; i++) b.solid('wood', 0.94, 0.14, 2.6, -8.5 + i, Math.sin(i / 17 * 3.1416) * 0.35, 0, { tint: [0x8a7a63, 0x9a8a72][i & 1] }); for (const q of [-1.25, 1.25]) for (let i = 0; i < 7; i++) b.geo(std(new THREE.BoxGeometry(0.1, 0.9, 0.1)), 'wood', -8 + i * 2.7, 0.7, q, { tint: 0x6d5e4a }); }
+}
+
+/** Runway, hangars, tower, balloon and searchlights behind each base. */
+export function* airfield(map) {
+  const R = map.R, B = map.batch, T = map.terrain, deco = map.deco, std = (g) => boxUV(g, 0.5); void T;
   for (const tm of [0, 1]) {
     const q = TEAM[tm].s, yaw = tm ? Math.PI : 0, mk = (x, z, r = 0) => new Site(map, x * q, z * q, yaw + r), f = mk(0, 270); // runway
     for (let x = -120; x <= 120; x += 20) { f.solid('concrete', 19.9, 0.3, 17, x, -0.05, 2, { tint: 0xa8a29a, uv: 0.25 }); f.geo(new THREE.BoxGeometry(7, 0.02, 0.35), 'wood', x, 0.115, 2, { tint: 0xffffff }); for (const z of [-6.8, 10.8]) { f.geo(boxUV(tube(0.06, 0.08, 0.2, 8).rotateX(Math.PI / 2), 1), 'lamp', x, 0.2, z); map.glows.push(f.pt(x, 0.35, z)); } }
@@ -44,6 +52,4 @@ export function* scenery(map) {
     for (const x of [-50, 118]) { const p = mk(x, 200); p.solid('metal', 1.2, 0.8, 1.2, 0, 0.35, 0, { tint: 0x4d5447 }); const m = beamMat(), cone = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 11, 190, 20, 1, true).translate(0, -95, 0).rotateX(Math.PI), m); cone.position.copy(p.pt(0, 1, 0)); cone.frustumCulled = false; map.group.add(cone); deco.push((dt, t) => { const v = map.beam; cone.visible = v > 0.01; m.uniforms.uA.value = v; cone.rotation.set(Math.sin(t * 0.17 + x) * 0.55 - 0.35 * q, 0, Math.cos(t * 0.13 + x * 2) * 0.6); }); }
     yield {};
   }
-  for (const s of [1, -1]) for (const [x, z] of [[-88, 34], [80, 30]]) { const p = new Site(map, x * s, z * s, s > 0 ? 0 : Math.PI); map._gunPit(p, 2); map._crates(x * s + 1, z * s + 0.4, p.y, 0.4, 2); map.cover.push({ x: x * s, z: z * s, r: 0 }); }
-  for (const s of [1, -1]) for (const z of [62, -18]) { const x = -(z > 0 ? 126 : 121) * s, b = new Site(map, x, z * s, 0, Math.max(T.base(x - 8, z * s), T.base(x + 8, z * s)) + 0.1); for (let i = 0; i < 18; i++) b.solid('wood', 0.94, 0.14, 2.6, -8.5 + i, Math.sin(i / 17 * 3.1416) * 0.35, 0, { tint: [0x8a7a63, 0x9a8a72][i & 1] }); for (const q of [-1.25, 1.25]) for (let i = 0; i < 7; i++) b.geo(std(new THREE.BoxGeometry(0.1, 0.9, 0.1)), 'wood', -8 + i * 2.7, 0.7, q, { tint: 0x6d5e4a }); }
 }

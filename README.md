@@ -37,6 +37,18 @@ They can do the same to you. If a charge is ticking on your ship, hold grip on i
 
 Fell in? Swim with your hands to a rope net, then grip the ropes and pull yourself up.
 
+## White Peak
+
+A mountain with a rocket gun on top, and a slope full of snow above each camp. Bury theirs.
+
+1. There are three generators: the **summit**, the **frozen lake** and the **sawmill**. Hold the breaker for about three seconds to take one, or stand next to it with no enemies around.
+2. Every generator you hold charges your side of the summit gun. Three charge it three times as fast as one.
+3. At 100%, go to the summit and hold the lever for three seconds. Six rockets hit the mountain behind their camp, and the snow comes down.
+
+They can do the same to you. Against the computer, a gunner runs for the summit when their charge is full. Stop them.
+
+A cable lift runs from each camp to the top. Grab the yellow bar and keep holding.
+
 ## Headset controls
 
 | Do this | How |
@@ -67,9 +79,23 @@ Go into your command room and touch a plane on the board. You start in the air, 
 
 Enemy fighters are always up. They chase your planes and dive on you. Bombers come over the trenches in threes. Anything that flies can be shot down.
 
+## Getting hit
+
+- **In the arm:** it may be blown off. You cannot use that hand, and your health stops coming back until you respawn.
+- **In the hand:** you move a little slower until you respawn.
+- **In the head:** you are out at once.
+
+## During a battle
+
+Every so often something extra happens: a supply drop, ground to hold, an enemy ace to shoot down, an officer to hunt, or a charge to stop. Each one pays coins.
+
+Kills in one life earn rewards: enemies marked at 3, artillery at 5, an air strike at 8, and at 12 you take half damage and deal double for a minute. Kills and wins also raise your rank, and medals are handed out after each battle. Coins only buy looks.
+
 ## Weather and looks
 
 The board in the middle of the plane has eight kinds of weather, with a thunderstorm by day and one by night, sliders for rain, fog, lightning and wind, and picture filters. They are on your wrist tablet during a battle too. The host sets the weather for everyone. Picture settings are only yours.
+
+Weather events can join the fight: hurricane, tornado, lightning strikes, hail, meteor shower, dust storm or blizzard, earthquake and northern lights. The host turns each one on or off in the plane or on the wrist tablet.
 
 ## Solo test mode
 
@@ -83,6 +109,6 @@ On the keyboard in the plane, type **1942** and press CREATE. No enemy soldiers,
 
 ## Not built yet
 
-A public list of open games, and four more maps: forest, ruined city, snowy mountain and desert airbase.
+A public list of open games, and three more maps: forest, ruined city and desert airbase.
 
 three.js and PeerJS are included under the MIT licence.
