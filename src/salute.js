@@ -8,7 +8,7 @@ import { rankOf } from './events.js';
 const a = V(), flat = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), BROW = [0.1, 0.06, -0.1];
 
 /** Make this soldier salute for t seconds after a wait, looking at `at`. */
-export function salute(s, t = 1.8, at = null, wait = 0) { if (s.dead || s.K || s.ride || s.toss > 0) return false; s.sal = t; s.salIn = wait; s.face = at ? { x: at.x, z: at.z } : null; return true; }
+export function salute(s, t = 1.8, at = null, wait = 0) { if (s.dead || s.z || s.K || s.ride || s.toss > 0) return false; s.sal = t; s.salIn = wait; s.face = at ? { x: at.x, z: at.z } : null; return true; }
 /** Where the saluting hand is between rest and the brow, 0 to 1. */
 export function salTick(s, dt) { if (s.salIn > 0) s.salIn -= dt; else if (s.sal > 0) s.sal -= dt; const up = s.sal > 0 && !(s.salIn > 0) && !s.dead; s.sa = (s.sa || 0) + ((up ? 1 : 0) - (s.sa || 0)) * damp(up ? 11 : 8, dt); return s.sa < 0.01 ? 0 : s.sa; }
 export const saluting = (s) => s.sal > 0 && !(s.salIn > 0);

@@ -73,9 +73,9 @@ export class Net {
   /** The host picks the mode. Everyone picks a side, and the host keeps the official list. */
   setMode(mode, bots = this.g.bots) { const g = this.g; if (this.guest) { g.say('The host picks the mode'); return; } if (!this.host || g.plane.rampTo) return; g.mode = mode === 'pvp' ? 'pvp' : 'coop'; g.bots = !!bots; if (mode === 'pvp') g.test = false; this.sendTeams(); g.audio.play('good', { gain: 0.5, ui: true }); }
   pick(side) { const g = this.g; if (!this.role || g.plane.rampTo) return; if (this.guest) this.tell('side', { v: side }); else { g.side = side ? 1 : 0; this.sendTeams(); } g.audio.play('button', { gain: 0.6, ui: true }); }
-  sendTeams() { if (!this.host) return; const g = this.g; this.tell('teams', { m: g.mode, b: g.bots, x: g.test, mp: g.plane.map, df: g.diff, h: g.settings.hardcore, w: g.war.pack(), l: [[0, g.side], ...[...this.mates.values()].map((k) => [k.pid, k.side])] }); this._dress(); }
+  sendTeams() { if (!this.host) return; const g = this.g; this.tell('teams', { m: g.mode, b: g.bots, x: g.test, mp: g.plane.map, df: g.diff, h: g.settings.hardcore, z: g.undead, w: g.war.pack(), l: [[0, g.side], ...[...this.mates.values()].map((k) => [k.pid, k.side])] }); this._dress(); }
   on_side(m) { const k = this.mates.get(m.f); if (!this.host || !k || k.ph !== 0 || (this.g.phase === 'plane' && this.g.plane.rampTo)) return; k.side = m.v ? 1 : 0; this.sendTeams(); }
-  on_teams(m) { const g = this.g; if (!this.guest) return; g.mode = m.m === 'pvp' ? 'pvp' : 'coop'; g.bots = !!m.b; g.test = !!m.x; g.hostDiff = String(m.df || 'normal'); g.hostHard = !!m.h; g.war.see(m.w); if (m.mp && !g.plane.rampTo) g.plane.setMap(String(m.mp), true); for (const [pid, s] of m.l) if (pid === this.me) g.side = s ? 1 : 0; else { const k = this.mates.get(pid); if (k) k.side = s ? 1 : 0; } this._dress(); }
+  on_teams(m) { const g = this.g; if (!this.guest) return; g.mode = m.m === 'pvp' ? 'pvp' : 'coop'; g.bots = !!m.b; g.test = !!m.x; g.hostDiff = String(m.df || 'normal'); g.hostHard = !!m.h; g.undead = !!m.z; g.war.see(m.w); if (m.mp && !g.plane.rampTo) g.plane.setMap(String(m.mp), true); for (const [pid, s] of m.l) if (pid === this.me) g.side = s ? 1 : 0; else { const k = this.mates.get(pid); if (k) k.side = s ? 1 : 0; } this._dress(); }
   _dress() { for (const k of this.mates.values()) k.dress(k.look); this.g.lobbyChanged(); }
   /** In a PvP battle you only hear your own team. In the plane everyone can talk. */
   _ears() { const g = this.g, war = g.mode === 'pvp' && g.phase !== 'plane'; for (const [pid, c] of this.calls) { const m = this.mates.get(pid); if (c.el && m) c.el.muted = m.muted || (war && m.team !== g.team); } }
@@ -88,7 +88,7 @@ export class Net {
   bt() { const b = this.g.battle; if (!b) return null; const { R, ...o } = b; void R; return o; }
   on_rampq(m) { const g = this.g; if (!this.host) return; if (g.phase === 'plane' && !g.plane.rampTo) g.plane.toggleRamp(); else if (g.phase !== 'end') this.to(m.f, 'ramp', this.orders()); }
   /** Everything a headset needs to build the same battle. */
-  orders() { const g = this.g; return { mc: g.matchCode, test: g.test, mp: g.plane.map, sd: g.plane.seed, bt: this.bt() }; }
+  orders() { const g = this.g; return { mc: g.matchCode, test: g.test, z: g.undead, mp: g.plane.map, sd: g.plane.seed, bt: this.bt() }; }
   on_mark(m) { if (this.mates.get(m.f)?.team === this.g.team) this.g.markT = this.g.time + 1.6; }
   on_strike(m) { if (this.host && this.live) this.g.callFire(V(+m.x || 0, 0, +m.z || 0), this.mates.get(m.f)?.team); }
   on_ace(m) { this.g.save.add(Math.min(60, +m.n || 20), 'Enemy plane shot down'); this.g.save.progress('ace'); this.g.onAir?.(); }
@@ -96,7 +96,7 @@ export class Net {
   /** The host's fighters fire: guests see and hear it. */
   air(s, at) { if (this.host) this.tell('air', { k: s.nid, p: v2(at) }, true); }
   on_air(m) { const s = this.g.stations[m.k]; if (this.live && s?.trace && !s.dead) s.trace(vec(m.p)); }
-  on_ramp(m) { const g = this.g; if (g.phase !== 'plane' || g.plane.rampTo) return; g.matchCode = m.mc; g.test = !!m.test; if (m.mp) g.plane.setMap(String(m.mp), true); if (Number.isFinite(m.sd)) g.plane.seed = Math.abs(m.sd | 0) || 1; const bt = g.war.clean(m.bt); if (bt) g.war.begin(bt); else g.battle = null; g.plane.goRamp(); }
+  on_ramp(m) { const g = this.g; if (g.phase !== 'plane' || g.plane.rampTo) return; g.matchCode = m.mc; g.test = !!m.test; g.undead = !!m.z; if (m.mp) g.plane.setMap(String(m.mp), true); if (Number.isFinite(m.sd)) g.plane.seed = Math.abs(m.sd | 0) || 1; const bt = g.war.clean(m.bt); if (bt) g.war.begin(bt); else g.battle = null; g.plane.goRamp(); }
   on_land() { this.landOk = true; }
   on_fell(m) { if (this.host && this.g.phase !== 'plane' && this.g.oneLife) this.g.over(this.mates.get(m.f)?.name || 'Somebody'); }
   on_over(m) { const g = this.g; if (this.guest && g.phase !== 'plane') g.over(g.player.dead ? '' : String(m.n || 'Somebody').slice(0, 12)); }
@@ -147,6 +147,9 @@ export class Net {
   // ---- Mission ----
   on_sos(m) { const k = this.mates.get(m.f); if (this.host && this.live && k && this.g.phase === 'war') this.g.sos({ x: Math.max(-300, Math.min(300, +m.x || 0)), y: 0, z: Math.max(-400, Math.min(400, +m.z || 0)) }, k.team, false); }
   on_ob(m) { const k = this.mates.get(m.f); if (this.host && this.live && k) this.g.objective.net?.(m, k.team); }
+  on_zpow(m) { if (this.guest && this.live) this.g.zomb?._power(m.k); }
+  on_zback() { const z = this.g.zomb; if (this.guest && z) { z.wait = false; this.g.say('YOU WENT DOWN', 4.5, true, 'You used one of the team\'s lives'); } }
+  on_zbang(m) { if (this.guest && this.live && Array.isArray(m.p)) this.g.audio.play('clank', { pos: vec(m.p), gain: 1, rate: 0.6 }); }
   on_o(m) { if (this.guest && this.live) this.g.objective.apply(m); }
   on_ev(m) { if (this.live && this.guest) this.g.events.net(m); }
   on_raid(m) { if (this.host && this.live) this.g.events.raid(this.mates.get(m.f)?.team ?? 0); }

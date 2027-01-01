@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MODELS, sculpted } from './models.js';
 import { V, angDiff, clamp, damp, pick, rand } from './util.js';
+import { poseDead } from './zombies.js';
 
 /*
   Enemy machines. They sit in the army's list next to the soldiers, so everything that finds, shoots or blows up
@@ -44,13 +45,16 @@ const at = (x, y, z, rx = 0, ry = 0, rz = 0) => m.compose(b.set(x, y, z), q.setF
 export function drawBot(s, dt, mesh, g) {
   const K = s.K, o = mesh.pick(s.pos), dead = s.dead, lit = dead ? 0.3 : 1; if (K.id === 'tick') drawTick(s, dt, o, lit); else if (K.id === 'gnat') drawGnat(s, dt, o, lit); else drawWalker(s, dt, o, lit, g);
 }
+/** One of the dead, grown onto the legs of a machine. */
+function rider(s, dt, hips, sz) { n3.multiplyMatrices(hips, at(0, -0.3, 0, -0.1 - (s.dead ? 0.3 : 0), 0, 0)); poseDead(s, dt, n3, sz); if (s.K.shield) for (const k of [0, 1]) { s.mu[k].makeTranslation(0, -9999, 0); s.ml[k].makeTranslation(0, -9999, 0); } }
+const n3 = new THREE.Matrix4();
 function drawWalker(s, dt, o, lit, g) {
   const K = s.K, sz = K.size, mv = s.dead ? 0 : s.move, fall = s.dead ? clamp(s.deadT * 1.7, 0, 1) ** 2 : 0; let dir = mv > 0.3 ? Math.atan2(-s.vel.x, -s.vel.z) : s.yaw, back = 1; if (Math.abs(angDiff(s.yaw, dir)) > 1.7) { dir += Math.PI; back = -1; } s.ly += angDiff(s.ly, dir) * damp(5, dt); s.pace = (s.pace || 0) + (Math.min(1, mv / 1.2) - (s.pace || 0)) * damp(6, dt);
   const w = Math.PI * mv / (2 * STRIDE * sz), was = s.phase; s.phase += dt * w; if (!s.dead && mv > 0.3 && Math.floor(was / Math.PI) !== Math.floor(s.phase / Math.PI) && s.pos.distanceTo(g.player.head) < 30) g.audio.play('clank', { pos: s.pos, gain: 0.35 * sz, rate: rand(0.9, 1.1) / sz });
   const bob = Math.abs(Math.sin(s.phase)) * 0.035 * s.pace, sink = fall * 0.5, tip = fall * 1.45 * (s.lean || 1); e.set(-tip, s.ly, 0, 'YXZ'); root.compose(a.set(s.pos.x, s.pos.y + fall * 0.12 * sz - Math.max(0, s.deadT - 5) * 0.3 * (s.dead ? 1 : 0), s.pos.z), q.setFromEuler(e), s3.set(sz, sz, sz)); const hy = HIP - bob - sink * 0.5;
   for (let k = 0; k < 2; k++) { const sd = k ? 1 : -1, p = ((s.phase / Math.PI + k) % 2 + 2) % 2, A = STRIDE * s.pace * back; let fz, fy = 0; if (p < 1) fz = -A + 2 * A * p; else { const u = p - 1; fz = A - 2 * A * (0.5 - 0.5 * Math.cos(u * Math.PI)); fy = Math.sin(u * Math.PI) * 0.15 * s.pace; } fz += 0.02; if (s.dead) { fz = -0.1 + k * 0.25; fy = 0.05; } const h = hy - fy, D = clamp(Math.hypot(h, fz), 0.25, L1 + L2 - 0.005), base = Math.atan2(fz, h), A1 = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), th = base + A1, kz = Math.sin(th) * L1, ky = Math.cos(th) * L1, sh = Math.atan2(fz - kz, h - ky); put(o.thigh, n1.multiplyMatrices(root, at(sd * 0.155, hy, 0, -th)), lit); put(o.shin, n1.multiplyMatrices(root, at(sd * 0.155, hy - ky, kz, -sh)), lit); }
-  const tw = s.dead ? 0.3 : angDiff(s.ly, s.yaw), rec = s.kick || 0; n2.multiplyMatrices(root, at(0, hy, 0, -0.04 * s.pace - s.flinch * 0.1, tw, Math.sin(s.phase) * 0.035 * s.pace)); put(o.body, n2, lit); s.flinch *= Math.exp(-7 * dt); const pt = s.dead ? -0.5 : s.pitch;
-  put(o.head, n1.multiplyMatrices(n2, at(0, 0.535, -0.01, pt * 0.7 - fall * 0.5, s.dead ? 0.6 : Math.sin(s.phase * 0.13 + s.i * 3 + g.time * 0.5) * 0.35 * (1 - s.aimW), 0)), lit); for (let k = 0; k < 2; k++) put(o.arm, n1.multiplyMatrices(n2, at(k ? 0.27 : -0.27, 0.395, 0.01 + (k === s.side ? rec * 1.3 : 0), pt * s.aimW - (1 - s.aimW) * 0.55 - fall * 0.8, 0)), lit); if (K.shield) put(o.shield, n1.multiplyMatrices(n2, s.dead ? at(0.3, -0.35, -0.62, 1.2, 0.3) : at(0, -0.015, -0.6)), lit);
+  const tw = s.dead ? 0.3 : angDiff(s.ly, s.yaw), rec = s.kick || 0; n2.multiplyMatrices(root, at(0, hy, 0, -0.04 * s.pace - s.flinch * 0.1, tw, Math.sin(s.phase) * 0.035 * s.pace)); if (s.z) rider(s, dt, n2, sz); else put(o.body, n2, lit); s.flinch *= Math.exp(-7 * dt); const pt = s.dead ? -0.5 : s.pitch;
+  if (!s.z) put(o.head, n1.multiplyMatrices(n2, at(0, 0.535, -0.01, pt * 0.7 - fall * 0.5, s.dead ? 0.6 : Math.sin(s.phase * 0.13 + s.i * 3 + g.time * 0.5) * 0.35 * (1 - s.aimW), 0)), lit); if (!s.z || K.shield) for (let k = 0; k < 2; k++) put(o.arm, n1.multiplyMatrices(n2, at(k ? 0.27 : -0.27, 0.395, 0.01 + (k === s.side ? rec * 1.3 : 0), pt * s.aimW - (1 - s.aimW) * 0.55 - fall * 0.8, 0)), lit); if (K.shield) put(o.shield, n1.multiplyMatrices(n2, s.dead ? at(0.3, -0.35, -0.62, 1.2, 0.3) : at(0, -0.015, -0.6)), lit);
 }
 const n1 = new THREE.Matrix4(), n2 = new THREE.Matrix4();
 function drawTick(s, dt, o, lit) {

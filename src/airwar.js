@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { airframe } from './aircraft.js';
 import { V, angDiff, clamp, damp, gauss, pick, rand } from './util.js';
+import { rotten } from './models.js';
 
 // The planes that are always up there: fighters that dogfight and strafe the ground, and bombers that come over in waves.
 // The host flies them. Guests only draw them.
 const a = V(), b = V(), c = V(), d = V(), e = new THREE.Euler(), r2 = (v) => Math.round(v * 100) / 100;
 const PAINT = [[0.55, 0.78, 0.62, 0], [1.5, 0.62, 0.5, 0.08]], GEO = {}, MAT = [];
 const frame = (kind, team) => (GEO[kind + team] ||= (() => { const g = airframe(kind), C = g.attributes.color, p = PAINT[team]; for (let k = 0; k < C.count; k++) C.setXYZ(k, C.getX(k) * p[0] + p[3], C.getY(k) * p[1], C.getZ(k) * p[2]); return g; })());
-const skin = () => (MAT[0] ||= new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.42, envMapIntensity: 1.1 }));
+const skin = () => (MAT[0] ||= (() => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.42, envMapIntensity: 1.1 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRp=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRp;'); rotten(s, '(vRp.xz+vRp.y*0.7)*1.1'); }; m.customProgramCacheKey = () => 'flyer'; return m; })());
+/** Two sick lamps burning through the fog, so you see a dead plane coming. */
+const lamps = (() => { let t; return (o) => { if (!t) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, '#fff'); r.addColorStop(0.2, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); t = new THREE.CanvasTexture(c); } o.eyes = new THREE.SpriteMaterial({ map: t, color: 0xffb838, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }); for (const k of [-1, 1]) { const s = new THREE.Sprite(o.eyes); s.position.set(k * 1.5, 0, -5.5); s.scale.setScalar(5); o.root.add(s); } }; })();
 
 class Flyer {
   constructor(g, map, i, team, kind) {
@@ -30,6 +33,8 @@ class Flyer {
   }
   pack() { return [r2(this.pos.x), r2(this.pos.y), r2(this.pos.z), r2(angDiff(0, this.yaw)), r2(this.pit), r2(this.rol), Math.round(this.hp), this.dead ? 1 : 0]; }
   read(k) { this.nk = k; }
+  /** Flown by the dead: lamps in the fog and a trail of black and green. */
+  rot(g) { if (!this.eyes) lamps(this); const l = this.pos.distanceTo(g.player.head); this.eyes.opacity = this.dead ? 0 : clamp(1.15 - l / 330, 0, 0.9); if (!this.dead && !this.away && l < 400 && Math.random() < 0.3) g.fx.smoke(this.pos, { s0: 0.8, s1: 5, life: 2.6, a: 0.4, col: [0.07, 0.09, 0.04], col1: [0.16, 0.2, 0.09] }); }
   _pose() { e.set(this.pit, this.yaw, this.rol, 'YXZ'); this.root.quaternion.setFromEuler(e); this.root.position.copy(this.pos); this.root.updateMatrixWorld(true); }
   _follow(dt) {
     const k = this.nk; if (!k) return; if (k[7]) { this._die(); return; } const f = damp(6, dt), s = this.sp * dt; k[0] -= Math.sin(k[3]) * Math.cos(k[4]) * s; k[1] += Math.sin(k[4]) * s; k[2] -= Math.cos(k[3]) * Math.cos(k[4]) * s; if (Math.abs(k[0] - this.pos.x) + Math.abs(k[2] - this.pos.z) > 300) this.pos.set(k[0], k[1], k[2]);
@@ -41,7 +46,7 @@ class Flyer {
     this.rol += (clamp(t * 1.5, -1.15, 1.15) - this.rol) * damp(2.4, dt); this.yaw += clamp(t * 1.4, -turn, turn) * dt; this.pit += (tp - this.pit) * damp(1.9, dt); this._pose(); d.set(0, 0, -1).applyQuaternion(this.root.quaternion); this.pos.addScaledVector(d, this.sp * dt); return b.divideScalar(l).dot(d);
   }
   update(dt) {
-    const g = this.g; if (g.phase !== 'war' && g.phase !== 'drop' && g.phase !== 'end') return; if (this.dead) { this._wreck(dt); return; } if (g.net.guest) this._follow(dt); else this.fly(dt); this.show(dt);
+    const g = this.g; if (g.phase !== 'war' && g.phase !== 'drop' && g.phase !== 'end') return; if (g.zomb) this.rot(g); if (this.dead) { this._wreck(dt); return; } if (g.net.guest) this._follow(dt); else this.fly(dt); this.show(dt);
   }
 }
 

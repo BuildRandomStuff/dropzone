@@ -88,6 +88,20 @@ A giant crawler stands between the two camps, and the desert around it is differ
 3. Its engine breaks down twice on the way. Hold the wrench on its side until it runs again.
 4. Bring it to their gate. If it reaches yours, you lose.
 
+## Zombie apocalypse
+
+Press ZOMBIE APOCALYPSE on the mission board in the plane. It works on every map except Iron Tide, alone or with friends. The host turns it on.
+
+- They are slow, and two or three hits put you down. Every round brings more of them, tougher and a little quicker. A shot in the head always drops one.
+- Some just come walking at you. Others still carry a pistol, a rifle or a shotgun and fire wildly as they come. More of them are armed in later rounds.
+- There is always thick fog. You hear them before you see them.
+- From round two worse things turn up: the dead grown onto machine legs with rifles, big ones behind a shield, crawling bombs and drones. Dead pilots circle above, dive on you from round three, and bring bombers from round five. Shooting one down is worth 400 points.
+- You land with only your pistol. Hits and kills earn points, with more for heads and for the knife.
+- **At your base:** every gun on the rack has a price, the wooden crate gives you a random gun for 950, and the SUPPLIES board sells upgrades, armour plates, stims and lives. The tank costs 4000, the helicopter 3000 and a plane 2500.
+- **Green glowing things** some of them drop: full supplies, one shot kills, double points, or all of them drop at once. Move over one to take it.
+- Shut the bunker doors to hold them off. They break through after a while.
+- The team shares its lives: three when you are alone, two each with friends. Hardcore has none. Without a life you wait until your friends finish the round. When everybody is down, it is over. Your best round on each map is kept.
+
 ## Headset controls
 
 | Do this | How |

@@ -26,7 +26,7 @@ await step('TAKE COVER', 'YOUR WATCH', async (o) => { await at(-20, 176, 1.1); o
 await step('YOUR WATCH', 'FLARE', async () => { C.door.toggle(); await T.move(0, T.rel(-0.12, -0.1, -0.35)); await T.tap(0, 'x-button'); await T.tick(100); });
 await step('FLARE', 'READ THIS', async () => { await at(19, 172); game.addProj({ type: 'flare', team: 0, by: 'player', pos: P.head.clone(), vel: new V(0, 48, 0), t: 0, dmg: 60 }); await T.tick(10); });
 await g.look('camp-read');
-await step('READ THIS', 'TRUCK', async (o) => { o.p = 0; while (C.L.t === 'READ THIS' && o.p < 9) { const b = C.board.btn.find((k) => k.x > 600 && k.y > 500); b.fn(); o.p++; await T.tick(3); if (C.page >= 5) break; } });
+await step('READ THIS', 'TRUCK', async (o) => { o.p = 0; while (C.L.t === 'READ THIS' && o.p < 12) { const b = C.board.btn.find((k) => k.x > 600 && k.y > 500); b.fn(); o.p++; await T.tick(3); } });
 await page.evaluate(() => T.tick(70)); await g.look('camp-truck');
 await step('TRUCK', 'TANK', async (o) => { const s = game.stations.find((k) => k.name === 'truck' && k.team === 0); s.enter(); for (let i = 0; i < 300 && C.far < 41; i++) { s.v = 9; await T.tick(2); } o.far = C.far | 0; });
 await step('TANK', 'HELICOPTER', async () => { game.station?.exit(); const s = game.stations.find((k) => k.name === 'tank' && k.team === 0); s.enter(); await T.tick(10); s.cd = 0; s.shot(); await T.tick(4); s.cd = 0; await T.tick(3); s.shot(); await T.tick(4); });

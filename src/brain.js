@@ -41,7 +41,7 @@ export class Brain {
     this.was = now; return r;
   }
   update(dt) {
-    const g = this.g, k = g.army.cmd.S.find((q) => q.team === 1); if (!this.on || g.net.guest || g.phase !== 'war' || g.test || !k || this.n >= MOST || this.fails > 2) return; if ((this.t -= dt) > 0 || this.busy || !k.chief) return;
+    const g = this.g, k = g.army.cmd.S.find((q) => q.team === 1); if (!this.on || g.net.guest || g.phase !== 'war' || g.test || g.zomb || !k || this.n >= MOST || this.fails > 2) return; if ((this.t -= dt) > 0 || this.busy || !k.chief) return;
     this.t = EVERY; this.n++; const ctl = (this.busy = new AbortController()), M = g.map, to = setTimeout(() => ctl.abort(), WAIT);
     this._orders(this.report(), ctl).then((o) => { if (g.map !== M || g.phase !== 'war') return; this.fails = 0; this.state = 'ready'; this.obey(o, k); }).catch((e) => { this.fails++; if (e.status === 401) this.state = 'bad'; if (this.fails === 3 || e.status === 401) g.say('CHATGPT IS OFF THE AIR', 3, false, this.why(e) + '. The usual commander takes over'); }).finally(() => { clearTimeout(to); if (this.busy === ctl) this.busy = null; });
   }

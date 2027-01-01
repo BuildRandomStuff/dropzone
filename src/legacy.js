@@ -25,7 +25,7 @@ export class Legacy {
   muster() { const l = this.d; let n = 0; while (l.squad.length < 4) { l.squad.push({ n: pickName(NAMES, [...l.squad.map((m) => m.n), ...l.fallen.slice(0, 20).map((m) => m.n)]), k: 0, b: 0 }); n++; } l.rival ||= { n: pickName(FOES, l.slain.map((m) => m.n)), w: 0, l: 0, at: '' }; return n; }
   /** In the plane: who sits where. */
   seat() { this.muster(); (this.g.army.puppets || []).forEach((s, i) => { s.sq = this.d.squad[i]; }); }
-  get real() { const g = this.g; return g.mode !== 'pvp' && !g.net.guest && !g.camp; }
+  get real() { const g = this.g; return g.mode !== 'pvp' && !g.net.guest && !g.camp && !g.zomb; }
   deploy() {
     const g = this.g; this.men = []; this.away = []; this.rv = null; this.rivT = rand(70, 110); this.stress = 0; this.told = false; this.seen = new Set(); if (!this.real) return; this.muster(); const n = Math.max(0, 4 - g.net.mates.size), L = g.army.list.filter((s) => s.team === 0 && !s.K && !s.ride && (s.role === 'assault' || s.role === 'line')).sort((p, q) => (p.role === 'line') - (q.role === 'line')), M = g.map, z = (M.dropZ || 118) * g.sg; for (let i = 0; i < n && i < L.length - 5; i++) { const s = L[i]; if (M.kind !== 'ship') { const x = [-6, 6, -11, 11][i]; if (s.spot?.busy === s) s.spot.busy = null; s.spot = null; s.at = false; s.path = s.goal = null; s.pos.set(x, M.height(x, z), z); } /* they come down with you */ this._join(s, this.d.squad[i], i); }
   }
