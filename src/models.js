@@ -4,7 +4,7 @@ import { V, clamp } from './util.js';
 import { pbr } from './look.js';
 
 // Sculpted models, made by the scripts in art/ and stored in models/. Everything else in the game is still built in code.
-const AT = new URL('../models/', import.meta.url), SETS = ['hand', 'us', 'them', 'guns1', 'guns2', 'bots'];
+const AT = new URL('../models/', import.meta.url), SETS = ['hand', 'us', 'them', 'guns1', 'guns2', 'bots', 'chief'];
 export const MODELS = {};
 const again = async (f) => { for (let k = 0; ; k++) { try { return await f(); } catch (e) { if (k > 2) throw e; await new Promise((r) => setTimeout(r, 400 * (k + 1))); } } };
 
