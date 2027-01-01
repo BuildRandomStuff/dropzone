@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadModels } from './models.js';
 import { pbr, setLook, DEF_LOOK } from './look.js';
 import { TEX, buildTextures } from './textures.js';
 import { Audio } from './audio.js';
@@ -52,6 +53,7 @@ class Game {
   async boot(onStep) {
     const job = new SlicedJob(buildTextures()); while (!job.step(30)) { onStep(job.label, job.progress); await new Promise((k) => setTimeout(k)); }
     this.settings.look = { ...DEF_LOOK, ...this.settings.look }; this.wx = this.settings.wx = { ...weatherOf('storm'), ...this.settings.wx }; this.sky = new Sky(this.renderer, this.scene, this.quality); this.sky.onMood = () => { this.applyLook(); this.plane?.windows.material.color.set(this.sky.mood.mid).multiplyScalar(1.15); }; this.applyLook(); this.sky.onThunder = (p, r) => { this.audio.play('thunder', { pos: p, gain: 1.1, ref: 160, delay: r / 340, rate: rand(0.8, 1.15) }); }; this.fx = new FX(this.quality); this.scene.add(this.fx.group);
+    await loadModels(onStep);
     this.player = new Player(this.scene, this.camera, this.input, this.audio); this.player.onDeath = (o) => this._died(o); this.player.armour = () => this.events.perk.armour > 0; Object.defineProperty(this.player, 'team', { get: () => this.team }); this.net = new Net(this); this.objective = new Objective(this); this.weapons = new Weapons(this); this.army = new Army(this); this.plane = new Plane(this); this.interact = new Interact(this); this.hud = new Hud(this); this._chute(); this._bits(); this.marks = new DropMarks(this.scene); this.flames = new Fires(this.scene); this.wounds = new Wounds(this); this.weather = new Weather(this); this.events = new Events(this); this.onAir = () => { this.events.stats.planes++; this.events.xp(40); }; this.save.on('coins', ({ n, why }) => { this.audio.play('coin', { gain: 0.5, ui: true }); if (why) this.say('+' + n + ' coins', 2.4, false, why); }).on('look', () => { this.net?.sendLook(); this.player.dress(this.save.look()); this.weapons.refreshSkins(); this.plane.rack.refresh(); }); this.player.dress(this.save.look()); this.applySettings(); this.toPlane(true); await this.renderer.compileAsync(this.scene, this.camera);
   }
   _bits() {

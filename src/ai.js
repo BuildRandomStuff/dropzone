@@ -1,34 +1,22 @@
 import * as THREE from 'three';
-import { cbox, tube, merge, paint, boxUV } from './geo.js';
+import { merge } from './geo.js';
+import { sculpted, squaddie, PAT } from './models.js';
 import { gunGeo, gunMaterial } from './guns.js';
-import { TEX } from './textures.js';
 import { tmpBoxes } from './physics.js';
 import { V, clamp, rand, pick, gauss, damp, angDiff, lerp } from './util.js';
-import { pbr } from './look.js';
 
 const a = V(), b = V(), c = V(), d = V(), n = V(), UP = V(0, 1, 0), m = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1, 1), HIDE = new THREE.Matrix4().makeScale(0, 0, 0), sc = V();
-const EYE = 0.98, CHEST = 0.62;
+const NEAR = 10, EYE = 0.98, CHEST = 0.62;
 export const LOOKS = [{ cloth: 0x575e3e, gear: 0x33372a, helmet: 0x4a5237, skin: 0xb98a68, gun: 'patriot' }, { cloth: 0x5d3a33, gear: 0x26211f, helmet: 0x3a3331, skin: 0xb98a68, gun: 'kv' }];
-
-function torsoGeo(L, team) { // origin on the ground; the soldier is legless, like you
-  const p = (g, col) => paint(g, col), x = (w, h, dd, px, py, pz, col, r = 0.03) => p(cbox(w, h, dd, r).translate(px, py, pz), col);
-  const l = [x(0.38, 0.32, 0.22, 0, 0.62, 0, L.cloth, 0.06), x(0.32, 0.18, 0.19, 0, 0.42, 0, L.cloth, 0.05), x(0.35, 0.28, 0.05, 0, 0.6, -0.12, L.gear), x(0.31, 0.3, 0.12, 0, 0.62, 0.16, team ? 0x4a3a2a : 0x3f4530, 0.04), x(0.34, 0.05, 0.22, 0, 0.37, 0, L.gear, 0.015), ...[-0.1, 0, 0.1].map((k) => x(0.085, 0.12, 0.05, k, 0.53, -0.155, L.gear, 0.012)), p(tube(0.06, 0.07, 0.1, 8).rotateX(Math.PI / 2).translate(0, 0.81, 0), L.skin)];
-  return boxUV(merge(l), 3);
-}
-function headGeo(L, team) { // origin at the neck
-  const p = (g, col) => paint(g, col), l = [p(new THREE.SphereGeometry(0.105, 12, 10).scale(0.92, 1.12, 1.02).translate(0, 0.115, 0), L.skin), p(cbox(0.03, 0.04, 0.04, 0.008).translate(0, 0.1, -0.11), L.skin)];
-  if (team) { l.push(p(new THREE.SphereGeometry(0.135, 14, 7, 0, 6.283, 0, 1.75).translate(0, 0.15, 0.005), L.helmet), p(tube(0.137, 0.16, 0.05, 14).rotateX(Math.PI / 2).translate(0, 0.12, 0.012), L.helmet), p(cbox(0.15, 0.1, 0.06, 0.025).translate(0, 0.055, -0.085), 0x1c1b1a), p(tube(0.034, 0.034, 0.05, 10).translate(0.0, 0.03, -0.13), 0x2c2b28), ...[-1, 1].map((s) => p(tube(0.026, 0.026, 0.02, 10).translate(s * 0.042, 0.125, -0.1), 0xc2703a))); } else { l.push(p(new THREE.SphereGeometry(0.132, 14, 8, 0, 6.283, 0, 1.7).scale(1, 0.98, 1.08).translate(0, 0.145, 0.008), L.helmet), p(cbox(0.2, 0.012, 0.05, 0.004).translate(0, 0.165, -0.13), L.helmet), p(cbox(0.19, 0.05, 0.035, 0.015).translate(0, 0.13, -0.095), 0x15181a), p(cbox(0.06, 0.035, 0.03, 0.008).translate(0, 0.225, -0.115), 0x202321), ...[-1, 1].map((s) => p(cbox(0.03, 0.08, 0.07, 0.015).translate(s * 0.115, 0.09, 0.01), 0x202321))); }
-  return boxUV(merge(l), 3);
-}
 
 /** Draws every soldier with a handful of instanced calls. */
 class SoldierMesh {
   constructor(parent, max) {
-    const mat = pbr({ map: TEX.fabric.map, vertexColors: true }); this.max = max; this.sets = LOOKS.map((L, t) => { const mk = (g, mm, k = 1) => { const x = new THREE.InstancedMesh(g, mm, max * k); x.castShadow = true; x.receiveShadow = true; x.frustumCulled = false; x.count = 0; parent.add(x); return x; }, arm = boxUV(merge([paint(tube(0.042, 0.055, 1, 7), L.cloth)]), 3), fore = boxUV(merge([paint(tube(0.034, 0.044, 0.86, 7).translate(0, 0, 0.07), L.cloth), paint(cbox(0.075, 0.09, 0.2, 0.03).translate(0, 0, -0.44), 0x221f1c)]), 3); return { t, torso: mk(torsoGeo(L, t), mat), head: mk(headGeo(L, t), mat), up: mk(arm, mat, 2), lo: mk(fore, mat, 2), gun: mk(merge([gunGeo(L.gun).all, gunGeo(L.gun).allSkin].map((g) => g.clone())), gunMaterial()) }; });
+    this.max = max; this.eye = V(); this.sets = LOOKS.map((L, t) => { const id = t ? 'them' : 'us', mat = sculpted(id, { vertexColors: true }, PAT[id]), gun = merge([gunGeo(L.gun).all, gunGeo(L.gun).allSkin].map((g) => g.clone())), gm = gunMaterial(); return [0, 1].map((far) => { const n = far ? max : Math.min(max, NEAR), mk = (g, mm, k = 1) => { const x = new THREE.InstancedMesh(g, mm, n * k); x.castShadow = true; x.receiveShadow = true; x.frustumCulled = false; x.count = 0; parent.add(x); return x; }, G = squaddie(id, L.cloth, !!far); return { n: 0, max: n, torso: mk(G.torso, mat), head: mk(G.head, mat), up: mk(G.up, mat, 2), lo: mk(G.lo, mat, 2), gun: mk(gun, gm) }; }); });
   }
-  begin() { for (const s of this.sets) s.n = 0; }
-  put(o) { const s = this.sets[o.team], i = s.n++; if (i >= this.max) return; s.torso.setMatrixAt(i, o.mt); s.head.setMatrixAt(i, o.mh); for (let k = 0; k < 2; k++) { s.up.setMatrixAt(i * 2 + k, o.mu[k]); s.lo.setMatrixAt(i * 2 + k, o.ml[k]); } s.gun.setMatrixAt(i, o.mg); }
-  end() { for (const s of this.sets) { const k = Math.min(s.n, this.max); for (const [x, f] of [[s.torso, 1], [s.head, 1], [s.up, 2], [s.lo, 2], [s.gun, 1]]) { x.count = k * f; x.visible = k > 0; if (k) x.instanceMatrix.needsUpdate = true; } } }
+  begin(eye) { if (eye) this.eye.copy(eye); for (const p of this.sets) for (const s of p) s.n = 0; }
+  put(o) { const e = o.mt.elements, E = this.eye, d = (e[12] - E.x) ** 2 + (e[13] - E.y) ** 2 + (e[14] - E.z) ** 2, p = this.sets[o.team], s = d < (o.close ? 400 : 289) && p[0].n < p[0].max ? p[0] : p[1], i = s.n; o.close = s === p[0]; if (i >= s.max) return; s.n++; s.torso.setMatrixAt(i, o.mt); s.head.setMatrixAt(i, o.mh); for (let k = 0; k < 2; k++) { s.up.setMatrixAt(i * 2 + k, o.mu[k]); s.lo.setMatrixAt(i * 2 + k, o.ml[k]); } s.gun.setMatrixAt(i, o.mg); }
+  end() { for (const p of this.sets) for (const s of p) for (const [x, f] of [[s.torso, 1], [s.head, 1], [s.up, 2], [s.lo, 2], [s.gun, 1]]) { x.count = s.n * f; x.visible = s.n > 0; if (s.n) x.instanceMatrix.needsUpdate = true; } }
 }
 const limb = (out, p1, p2) => { q2.setFromRotationMatrix(m2.lookAt(p1, p2, UP)); out.compose(n.addVectors(p1, p2).multiplyScalar(0.5), q2, sc.set(1, 1, p1.distanceTo(p2))); };
 
@@ -79,7 +67,7 @@ export class Army {
   }
 
   update(dt) {
-    const g = this.g; if (this.alarm > 0) { this.alarm -= dt; const c = g.objective.carrier(this.alarmTeam ?? 1) || g.targets(this.alarmTeam ?? 1)[0]; if (c) this.alarmPos.copy(c.head); } this.mesh.begin(); let budget = 5; const cam = g.player.head;
+    const g = this.g; if (this.alarm > 0) { this.alarm -= dt; const c = g.objective.carrier(this.alarmTeam ?? 1) || g.targets(this.alarmTeam ?? 1)[0]; if (c) this.alarmPos.copy(c.head); } this.mesh.begin(g.player.head); let budget = 5; const cam = g.player.head;
     for (const s of this.list) {
       if (s.dead) { this._dead(s, dt); if (s.deadT > 8.5 && this.active && !this.remote) this.respawn(s); } else { if (this.remote) this._follow(s, dt); else if (this.active) { s.think -= dt; s.wait -= dt; if (s.think <= 0 && budget > 0) { budget--; s.think = rand(0.35, 0.7); if (s.ride) this._look(s); else this._think(s); } if (s.ride) { s.ride.truck.bench(s); if (s.target) { const t = s.target.isPlayer ? s.target.head : s.target.pos; s.yaw += angDiff(s.yaw, Math.atan2(-(t.x - s.pos.x), -(t.z - s.pos.z))) * damp(9, dt); } } else this._move(s, dt); this._shoot(s, dt); } this._pose(s, dt, s.pos.distanceToSquared(cam)); } if (s.deadT < 7.5 || !s.dead) this.mesh.put(s);
     } for (const s of this.puppets || []) { this._puppet(s, dt); this.mesh.put(s); } this.mesh.end();
@@ -121,6 +109,5 @@ export class Army {
   }
 }
 import { GUNS } from './guns.js';
-const lh = {}; export const teamHead = (t) => (lh[t] ||= headGeo(LOOKS[t], t));
 const gunDef = (t) => GUNS[LOOKS[t].gun];
 export { EYE, CHEST, Soldier };
