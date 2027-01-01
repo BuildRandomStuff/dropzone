@@ -104,7 +104,7 @@ A giant crawler stands between the two camps, and the desert around it is differ
 | Tanks, helicopters, planes | Thumbsticks or the levers, your choice. Guns follow your eyes. B gets you out |
 | Boats | Grab the levers. B gets you out |
 | Trucks | Grab the steering wheel and turn it. Right trigger drives, left trigger brakes and backs up, X is the horn. Soldiers near you climb in the back |
-| Health, coins, settings | Raise your left hand and look at it, or press X |
+| Your watch | It is on your left wrist and shows the time, your health and your orders, and how high you are while you fall. Raise your hand and look at it, or press X, and it opens with coins, missions and settings |
 
 ## Cockpits
 
