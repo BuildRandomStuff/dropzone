@@ -200,7 +200,7 @@ export class TrenchMap {
   }
 
   _water(craters) {
-    const m = new THREE.MeshStandardMaterial({ color: 0x2b2620, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.86, envMapIntensity: 2.2, normalMap: TEX.mud.normal, normalScale: new THREE.Vector2(0.08, 0.08) }), list = []; this.waterMat = m;
+    const m = new THREE.MeshStandardMaterial({ color: 0x2b2620, roughness: 0.4, metalness: 0, transparent: true, opacity: 0.86, envMapIntensity: 0.9, normalMap: TEX.mud.normal, normalScale: new THREE.Vector2(0.08, 0.08) }), list = []; this.waterMat = m;
     for (const c of craters) { if (c.r < 2.2) continue; const y = Math.min(this.terrain.base(c.x, c.z) + c.d * 0.32); list.push(new THREE.CircleGeometry(c.r * 0.78, 14).rotateX(-Math.PI / 2).translate(c.x, y, c.z)); }
     for (const s of this.streams) for (let i = 1; i < s.pts.length - 2; i++) { const [ax, az, da] = s.pts[i], [bx, bz, db] = s.pts[i + 1], l = Math.hypot(bx - ax, bz - az), g = new THREE.PlaneGeometry(6.4, l + 2, 1, 6).rotateX(-Math.PI / 2), p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, lerp(-da, -db, p.getZ(k) / l + 0.5) + 0.22); g.rotateY(Math.atan2(bx - ax, bz - az)).translate((ax + bx) / 2, 0, (az + bz) / 2); list.push(g); }
     const w = new THREE.Mesh(merge(list), m); w.receiveShadow = true; this.group.add(w);

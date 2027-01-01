@@ -95,6 +95,8 @@ Kills in one life earn rewards: enemies marked at 3, artillery at 5, an air stri
 
 The board in the middle of the plane has eight kinds of weather, with a thunderstorm by day and one by night, sliders for rain, fog, lightning and wind, and picture filters. They are on your wrist tablet during a battle too. The host sets the weather for everyone. Picture settings are only yours.
 
+Fire a flare straight up and it bursts into a bright star. A friendly fighter sees it, comes in over your shoulder and defends you for a short time.
+
 Weather events can join the fight: hurricane, tornado, lightning strikes, hail, meteor shower, dust storm or blizzard, earthquake and northern lights. The host turns each one on or off in the plane or on the wrist tablet.
 
 ## Solo test mode

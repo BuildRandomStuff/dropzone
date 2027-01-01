@@ -21,9 +21,11 @@ export class Save extends Bus {
   _deal() { const has = this.d.missions.map((m) => MISSIONS[m.id].k), c = MISSIONS.filter((m) => !has.includes(m.k) && m.id !== this.last); this.d.missions.push({ id: pick(c).id, n: 0 }); }
   add(n, why) { this.d.coins += n; this.write(); this.emit('coins', { n, why }); }
   progress(k, n = 1) { for (let i = 0; i < this.d.missions.length; i++) { const m = this.d.missions[i], M = MISSIONS[m.id]; if (M.k !== k) continue; m.n += n; if (m.n >= M.n) { this.last = m.id; this.d.missions.splice(i, 1); this._deal(); this.add(M.pay, 'Mission: ' + M.text); this.emit('mission', M); } } this.write(); this.emit('change'); }
+  /** The secret code under CREDITS. Everything the shop has, now and later. */
+  unlockAll() { const d = this.d; d.all = true; for (const c of Object.values(SHOP)) for (const it of c) if (!d.owned.includes(it.id)) d.owned.push(it.id); d.coins = Math.max(d.coins, 99999); this.write(); this.emit('look'); this.emit('change'); this.emit('coins', { n: 0, why: '' }); }
   resetStreak(k) { for (const m of this.d.missions) if (MISSIONS[m.id].k === k) m.n = 0; }
   item(cat, id) { return SHOP[cat].find((i) => i.id === id); }
-  owns(id) { return this.d.owned.includes(id); }
+  owns(id) { return !!this.d.all || this.d.owned.includes(id); }
   /** Buys if needed, then wears it. Returns 'poor', 'bought' or 'on'. */
   choose(cat, id, gun = '*') { const it = this.item(cat, id); let r = 'on'; if (!this.owns(id)) { if (this.d.coins < it.price) return 'poor'; this.d.coins -= it.price; this.d.owned.push(id); r = 'bought'; } if (cat === 'skin') { if (gun === '*') this.d.skins = { '*': id }; else this.d.skins[gun] = id; } else this.d[cat] = id; this.write(); this.emit('look'); this.emit('change'); return r; }
   skinFor(gun) { const it = this.item('skin', this.d.skins[gun] || this.d.skins['*']); return it?.pattern || 'plain'; }

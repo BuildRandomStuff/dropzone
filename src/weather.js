@@ -5,7 +5,7 @@ import { V, clamp, clamp01, damp, pick, rand, smooth } from './util.js';
 // Weather that joins the fight. Every event has its own switch. The host decides when and where; friends are told.
 // explode() with team 2 hurts both sides.
 export const EVENTS = [
-  { id: 'hurricane', name: 'HURRICANE', sub: 'Gusts push you. Hold on or hide' },
+  { id: 'hurricane', name: 'HURRICANE', sub: 'Rain, flying debris and gusts' },
   { id: 'tornado', name: 'TORNADO', sub: 'Lifts you up. Pull your chute' },
   { id: 'zap', name: 'LIGHTNING STRIKES', sub: 'Run when the ground sparks' },
   { id: 'hail', name: 'HAILSTORM', sub: 'Hurts you out in the open' },
@@ -59,10 +59,10 @@ export class Weather {
     const g = this.g, P = g.player, S = g.sky, T = this.T, boss = this.boss, live = ['drop', 'war', 'end'].includes(g.phase); if (!live || !g.map) return; const on = P.mode === 'ground' && !P.dead && !g.station, hold = P.hands[0].touch || P.hands[1].touch; this.scan -= dt; const look = this.scan <= 0; if (look) this.scan = 0.25;
     // Hurricane
     const hur = this.has('hurricane'); if (hur && boss && (T.gust -= dt) <= 0) { const big = this.gTo < 0.6; T.gust = big ? rand(2.6, 4.5) : rand(4, 7); this.gTo = big ? rand(0.8, 1) : rand(0.25, 0.45); this.ga += rand(-0.5, 0.5); this._tell('gust', { a: r1(this.ga), s: r1(this.gTo) }); } if (!hur) this.gTo = 0;
-    this.gs += (this.gTo - this.gs) * damp(1.3, dt); if (this.gs < 0.004) this.gs = 0; a.set(Math.cos(this.ga), 0, Math.sin(this.ga)).multiplyScalar(this.gs * 13); this.wind.lerp(a, damp(1.5, dt)); if (!hur && this.gs === 0) this.wind.multiplyScalar(Math.exp(-2 * dt)); g.gust.copy(this.wind).multiplyScalar(0.55);
+    this.gs += (this.gTo - this.gs) * damp(1.3, dt); if (this.gs < 0.004) this.gs = 0; a.set(Math.cos(this.ga), 0, Math.sin(this.ga)).multiplyScalar(this.gs * 13); this.wind.lerp(a, damp(1.5, dt)); if (!hur && this.gs === 0) this.wind.multiplyScalar(Math.exp(-2 * dt)); g.gust.copy(this.wind).multiplyScalar(0.2);
     if (hur || this.wind.lengthSq() > 0.1) {
       S.blow = this.wind; if (hur) { S.rainAmt = Math.max(g.wx.fall, S.snowing ? 1 : 0.55 + this.gs * 0.45); S.cover = Math.max(S.cover0, 0.93); } const l = this.wind.length(); if (look) this.cover = this._open(P.head, -this.wind.x / (l + 0.1) * 7, 0.4, -this.wind.z / (l + 0.1) * 7) ? 1 : 0.12; this.cov = (this.cov || 0) + (this.cover - (this.cov || 0)) * damp(4, dt);
-      if (on && !hold) P.vel.addScaledVector(this.wind, dt * 0.95 * this.cov); if (on && this.cov > 0.5 && this.gs > 0.7 && Math.random() < dt * 5) { g.input.buzz(0, 0.25, 60); g.input.buzz(1, 0.25, 60); }
+      if (on && !hold) P.vel.addScaledVector(this.wind, dt * 0.27 * this.cov); if (on && this.cov > 0.5 && this.gs > 0.7 && Math.random() < dt * 5) { g.input.buzz(0, 0.25, 60); g.input.buzz(1, 0.25, 60); }
       for (let i = dt * (10 + 60 * this.gs) * g.fx.density; i > 0; i--) if (i >= 1 || Math.random() < i) { const w = this.wind; g.fx.chips.spawn(PX({ x: P.head.x - w.x * 1.3 + rand(-13, 13), y: P.head.y + rand(-0.8, 5), z: P.head.z - w.z * 1.3 + rand(-13, 13), vx: w.x * 1.5, vy: rand(-1, 1.6), vz: w.z * 1.5, life: 2.4, s0: rand(0.025, 0.08), s1: 0.04, col: pick(LEAF), g: 0.4, tile: 8, spin: rand(-4, 4) })); }
       g.fx.wind.set(0.3 + g.wx.wind * 1.5 + this.wind.x * 0.5, 0, 0.1 + g.wx.wind * 0.6 + this.wind.z * 0.5);
     } else if (S.blow) { S.blow = null; S.cover = S.cover0; S.rainAmt = g.wx.fall; g.fx.wind.set(0.3 + g.wx.wind * 1.5, 0, 0.1 + g.wx.wind * 0.6); }

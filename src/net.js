@@ -6,7 +6,7 @@ import { cleanEv } from './weather.js';
 
 // Friends connect straight to each other. The player who makes the code runs the battle for everyone.
 // PeerJS's free public server is used only to introduce the two headsets to each other.
-const PRE = 'dropzone-v2-', VER = 8, MAX = 6;
+const PRE = 'dropzone-v2-', VER = 9, MAX = 6;
 export const TEAMS = [{ name: 'GREEN TEAM', col: '#9fe0a6' }, { name: 'RED TEAM', col: '#ff8a6a' }];
 export const cleanCode = (s) => String(s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 const NAMES = ['Viper', 'Moose', 'Ghost', 'Rocket', 'Badger', 'Falcon', 'Tank', 'Comet', 'Bishop', 'Wolf', 'Ember', 'Rhino'];
@@ -139,6 +139,7 @@ export class Net {
   on_sth(m) { const s = this.g.stations[m.k]; if (!s || !this.live) return; if (!this.remote(s)) s.hurt(m.n, { kind: m.q, by: m.f === undefined ? 'enemy' : 'mate', pid: m.pid ?? m.f }); else if (this.host && s.owner != null) this.to(s.owner, 'sth', { k: m.k, n: m.n, q: m.q, pid: m.f }); }
 
   // ---- Mission ----
+  on_sos(m) { const k = this.mates.get(m.f); if (this.host && this.live && k && this.g.phase === 'war') this.g.sos({ x: Math.max(-300, Math.min(300, +m.x || 0)), y: 0, z: Math.max(-400, Math.min(400, +m.z || 0)) }, k.team, false); }
   on_ob(m) { const k = this.mates.get(m.f); if (this.host && this.live && k) this.g.objective.net?.(m, k.team); }
   on_o(m) { if (this.guest && this.live) this.g.objective.apply(m); }
   on_ev(m) { if (this.live && this.guest) this.g.events.net(m); }

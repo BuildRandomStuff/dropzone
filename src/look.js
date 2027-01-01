@@ -36,11 +36,16 @@ export function weathered(m) {
   const old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { old?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
     { float up=(vec4(normal,0.0)*viewMatrix).y; float sn=uDZ[4].x*smoothstep(0.35,0.8,up+diffuseColor.g*0.3); diffuseColor.rgb=mix(diffuseColor.rgb*(1.0-0.3*uDZ[4].y),vec3(0.56,0.6,0.67),sn);
     #ifdef STANDARD
-      roughnessFactor=mix(mix(roughnessFactor,roughnessFactor*0.5,uDZ[4].y*(0.35+0.65*smoothstep(0.2,0.9,up))),0.85,sn);
+      roughnessFactor=mix(mix(roughnessFactor,roughnessFactor*0.8,uDZ[4].y*(0.3+0.7*smoothstep(0.2,0.9,up))),0.85,sn);
     #endif
     }`).replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-    { float dzF=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),5.0), dzWt=uDZ[4].y*(1.0-uDZ[4].x)*smoothstep(0.1,0.8,(vec4(normal,0.0)*viewMatrix).y); material.specularColorBlended=max(material.specularColorBlended,vec3(0.03+0.5*dzF)*dzWt); material.roughness=mix(material.roughness,material.roughness*0.55,dzWt*dzF); }`); }; const key = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => String(old) + (key ? key() : '') + 'wx'; return m;
+    { float dzF=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),5.0), dzWt=uDZ[4].y*(1.0-uDZ[4].x)*smoothstep(0.1,0.8,(vec4(normal,0.0)*viewMatrix).y); material.specularColorBlended=max(material.specularColorBlended,vec3(0.02+0.2*dzF)*dzWt); material.roughness=mix(material.roughness,material.roughness*0.8,dzWt*dzF); }`); }; const key = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => String(old) + (key ? key() : '') + 'wx'; return m;
 }
+
+// Everything in this war is dusty. Solid things lose most of their gloss here, once, for every material in the game.
+// Glass keeps its shine, and so do the gold and chrome looks you pay for.
+ShaderChunk.roughnessmap_fragment += '\nif(opacity>0.95&&!(metalness>0.9&&roughness<0.3)) roughnessFactor=mix(roughnessFactor,1.0,0.55);';
+ShaderChunk.metalnessmap_fragment += '\nif(opacity>0.95&&!(metalness>0.9&&roughness<0.3)) metalnessFactor*=0.5;';
 
 /** A physically based surface: how rough it is varies with the grain of its own picture, so light slides over it unevenly. */
 export function pbr(o = {}) {
