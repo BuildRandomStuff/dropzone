@@ -33,7 +33,7 @@ class Platoon {
   charge() {
     const A = this.c.A, M = A.map, f = M.fire[1 - this.side.team]; for (const s of this.live) { this.drop(s); s.stage = 1; s.wait = 0; s.crouchTo = 0; if (this.c.open) { const k = pick(f.filter((q) => Math.abs(q.x - this.aim.x) < 22)) || pick(f); s.goal = { x: k.x, z: k.z + (s.team ? 1 : -1) * 1.2, last: true }; s.free = true; } else { const l = [...(M.mid || []), ...f].filter((q) => !q.busy && flat(q, this.aim) < 24); s.stage = 0; if (l.length) { s.spot = pick(l); s.spot.busy = s; } } } A.g.audio.play('whistle', { pos: a.set(this.aim.x, 2, this.aim.z), gain: 0.9, rate: 1.6, ref: 30 }); this.end('charge');
   }
-  drop(s) { s.unit = null; s.role = 'assault'; s.goal = s.path = null; s.free = false; }
+  drop(s) { s.unit = null; s.role = 'assault'; s.lane = clamp(s.pos.x + rand(-20, 20), -95, 95); s.goal = s.path = null; s.free = false; }
   /** Nobody is in charge any more: some duck, some run for home. */
   scatter(hurt) { const sg = this.side.team ? -1 : 1; for (const s of this.live) { this.drop(s); s.press = 1; s.duckT = rand(0.5, 2.5); s.stage = 1; s.wait = rand(3, 8); if (Math.random() < 0.55) { s.duckT = 0; s.run = rand(3, 5); s.free = true; s.goal = { x: s.pos.x + rand(-8, 8), z: s.pos.z + sg * rand(14, 26) }; } } this.end(hurt ? 'beaten' : 'lost'); }
   end(how) { this.over = how; for (const s of this.men) if (s.unit === this) this.drop(s); this.side.P = null; this.side.next = rand(30, 52) * (this.c.hurry || 1); this.c.done++; }

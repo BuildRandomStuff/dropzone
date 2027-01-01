@@ -11,7 +11,7 @@ A VR war game that runs in a headset browser. Made for Quest 3 and 3S. No instal
 3. The host picks the mode:
    - **Co-op:** everyone together against the soldiers.
    - **PvP:** green against red. Press a team name to join it. The host chooses whether computer soldiers fight too, on the map board.
-4. The host picks the battlefield and the difficulty (easy, medium or hard) on the map board.
+4. The host picks the battlefield and the difficulty (easy, medium or hard) on the map board. Hardcore is there too: the whole squad shares one life, and if anybody dies the battle starts over from the jump. You keep everything you own, and winning pays extra.
 5. Open the ramp. After a ten second countdown everyone jumps at the same moment.
 
 Headsets connect straight to each other. PeerJS's free public server is only used to introduce them. Some school, work and hotel networks block this.
@@ -101,6 +101,10 @@ Enemy fighters are always up. They chase your planes and dive on you. Bombers co
 - **In the head:** you are out at once.
 
 ## During a battle
+
+Soldiers fight like people: they duck when shots pass close, reload, cover each other, throw grenades at anyone who camps, and go looking for you. Enemy robots fight beside them: iron troopers, shielded Bulwarks, exploding Ticks and flying Gnats.
+
+Each army has a commander behind the lines, easy to spot by the flag on his back. He sends platoons that march in formation, go round your side and charge together. You get a warning when one is coming. Kill the commander and his platoon falls apart, until another officer takes over.
 
 Every so often something extra happens: a supply drop, ground to hold, an enemy ace to shoot down, an officer to hunt, or a charge to stop. Each one pays coins.
 

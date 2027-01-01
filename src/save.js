@@ -15,7 +15,7 @@ export const MISSIONS = [
 export class Save extends Bus {
   constructor() {
     super(); let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* first run or storage blocked */ }
-    this.d = { coins: 0, owned: ['field', 'black', 'plain'], jacket: 'field', gloves: 'black', skins: { '*': 'plain' }, missions: [], kills: 0, wins: 0, xp: 0, medals: {}, hints: {}, settings: { snap: true, blood: true, difficulty: 'normal', volume: 0.9 }, ...d }; this.d.missions = this.d.missions.filter((m) => MISSIONS[m.id]); while (this.d.missions.length < 3) this._deal();
+    this.d = { coins: 0, owned: ['field', 'black', 'plain'], jacket: 'field', gloves: 'black', skins: { '*': 'plain' }, missions: [], kills: 0, wins: 0, xp: 0, medals: {}, hints: {}, settings: { snap: true, blood: true, difficulty: 'normal', hardcore: false, volume: 0.9 }, ...d }; this.d.missions = this.d.missions.filter((m) => MISSIONS[m.id]); while (this.d.missions.length < 3) this._deal();
   }
   write() { try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* private browsing: progress lasts this session */ } }
   _deal() { const has = this.d.missions.map((m) => MISSIONS[m.id].k), c = MISSIONS.filter((m) => !has.includes(m.k) && m.id !== this.last); this.d.missions.push({ id: pick(c).id, n: 0 }); }

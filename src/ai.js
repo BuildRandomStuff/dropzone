@@ -77,7 +77,7 @@ export class Army {
       return;
     }
     // Over the top: rush from cover to cover, then into their trench
-    if (!s.goal && s.wait <= 0) { if (T && Math.random() < 0.5) { s.wait = rand(0.8, 2.5); return; } const z = s.pos.z * sg, nz = z - rand(16, 30); if (nz < -56) { const f = pick(map.fire[1 - s.team]); s.goal = { x: f.x, z: f.z + sg * -1.2, last: true }; } else { let bst = null, bs = 1e9; for (const k of map.cover) { const kz = k.z * sg; if (k.r > 0 || kz > z - 7 || kz < nz - 10) continue; const sco = Math.abs(k.x - s.lane) + Math.abs(kz - nz) + rand(14); if (sco < bs) { bs = sco; bst = k; } } s.goal = bst ? { x: bst.x + rand(-1, 1), z: bst.z + sg * rand(0.3, 1.2) } : { x: s.lane + rand(-6, 6), z: nz * sg }; } s.free = true; s.crouchTo = 0; }
+    if (!s.goal && s.wait <= 0) { if (T && Math.random() < 0.5) { s.wait = rand(0.8, 2.5); return; } const z = s.pos.z * sg, nz = z - rand(16, 30); if (nz < -56) { const f = pick(map.fire[1 - s.team]); s.goal = { x: f.x, z: f.z + sg * -1.2, last: true }; } else { if (!Number.isFinite(s.lane)) s.lane = clamp(s.pos.x + rand(-20, 20), -95, 95); let bst = null, bs = 1e9; for (const k of map.cover) { const kz = k.z * sg; if (k.r > 0 || kz > z - 7 || kz < nz - 10) continue; const sco = Math.abs(k.x - s.lane) + Math.abs(kz - nz) + rand(14); if (sco < bs) { bs = sco; bst = k; } } s.goal = bst ? { x: bst.x + rand(-1, 1), z: bst.z + sg * rand(0.3, 1.2) } : { x: s.lane + rand(-6, 6), z: nz * sg }; } s.free = true; s.crouchTo = 0; }
   }
 
   update(dt) {
