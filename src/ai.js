@@ -70,7 +70,7 @@ export class Army {
 
   _think(s) {
     if (s.K) { if (s.K.flies) { thinkGnat(s, this); return; } if (s.kind === TICK) { thinkTick(s, this); return; } }
-    const g = this.g, map = this.map; this._look(s); if (!s.K && mind(s, this)) return; if ((s.unit || s.role === 'chief' || s.role === 'escort') && this.cmd.think(s)) return; const T = s.target, sg = s.team ? -1 : 1;
+    const g = this.g, map = this.map; this._look(s); if (!s.K && mind(s, this)) return; if ((s.role === 'squad' || s.role === 'rival') && g.legacy.think(s)) return; if ((s.unit || s.role === 'chief' || s.role === 'escort') && this.cmd.think(s)) return; const T = s.target, sg = s.team ? -1 : 1;
     if (s.role === 'raider') { g.objective.raiderThink(s, this); return; }
     if (s.role === 'guard') { if (T) { s.path = s.tdist < 32 ? null : s.path; s.crouchTo = Math.random() < 0.3 ? 1 : 0; return; } s.crouchTo = 0; if (this.alarm > 0 && (this.alarmTeam ?? 1) === s.team && (map.sea !== undefined || this.alarmPos.z * sg > -60)) { if (!s.path || Math.random() < 0.3) this._go(s, this.alarmPos.x, this.alarmPos.z); return; } if (s.investigate) { if (!s.path) { this._go(s, s.investigate.x, s.investigate.z); s.investigate = null; s.wait = 6; } return; } if (!s.path) { if (s.wait <= 0) { const y = map.bases[s.team].yard, nd = map.nodes[y[pick(Object.keys(y).filter((k) => k !== 'h' || Math.random() < 0.3))]]; this._go(s, nd.x, nd.z); s.wait = rand(3, 9); } } return; }
     if (s.role === 'line' || s.stage === 0) {

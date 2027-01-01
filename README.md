@@ -153,6 +153,19 @@ Every so often something extra happens: a supply drop, ground to hold, an enemy 
 
 Kills in one life earn rewards: enemies marked at 3, artillery at 5, an air strike at 8, and at 12 you take half damage and deal double for a minute. Kills and wins also raise your rank, and medals are handed out after each battle. Coins only buy looks.
 
+## Your squad, your rival and your record
+
+- Four soldiers with names drop in with you and stay close. Look at one to see the name. Their kills and battles are kept. When one is hit, the medics usually bring them back in about a minute, but sometimes they die for good and their name goes on the wall. A new soldier takes the empty place in the next battle.
+- A rival with a name comes looking for you in every battle. Rivals remember how often they killed you and carry the scars you gave them. Sometimes you can finish one for good, and then a new one takes over.
+- The SERVICE RECORD board on the left wall of the plane shows your rank and best results, your squad and the wall, how good you are with each gun, and ten long goals that pay coins.
+- When you are badly hurt or bullets pass close, you hear your heart and your breathing and feel the beat in the controllers.
+
+## ChatGPT as the enemy commander
+
+On the start page, open **Let ChatGPT command the enemy** and paste your own OpenAI API key. ChatGPT then reads a short battle report about every 40 seconds, chooses where the next platoon attacks, and talks to you over the radio. With friends, only the host needs a key.
+
+The key is kept in that browser and is only sent to OpenAI. Anyone who uses the same browser can use it, so make a key just for this game and give it a spending limit. Without a key, or when OpenAI does not answer, the built-in commander leads the enemy.
+
 ## Weather and looks
 
 The board in the middle of the plane has eight kinds of weather, with a thunderstorm by day and one by night, sliders for rain, fog, lightning and wind, and picture filters. They are on your wrist tablet during a battle too. The host sets the weather for everyone. Picture settings are only yours.

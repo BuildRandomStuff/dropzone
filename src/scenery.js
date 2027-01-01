@@ -36,9 +36,21 @@ export function* scenery(map) {
   for (const s of [1, -1]) for (const z of [62, -18]) { const x = -(z > 0 ? 126 : 121) * s, b = new Site(map, x, z * s, 0, Math.max(T.base(x - 8, z * s), T.base(x + 8, z * s)) + 0.1); for (let i = 0; i < 18; i++) b.solid('wood', 0.94, 0.14, 2.6, -8.5 + i, Math.sin(i / 17 * 3.1416) * 0.35, 0, { tint: [0x8a7a63, 0x9a8a72][i & 1] }); for (const q of [-1.25, 1.25]) for (let i = 0; i < 7; i++) b.geo(std(new THREE.BoxGeometry(0.1, 0.9, 0.1)), 'wood', -8 + i * 2.7, 0.7, q, { tint: 0x6d5e4a }); }
 }
 
+/** The open ground between each base and the front: sandbag posts, crates, tank traps and a burnt-out tank. */
+function outposts(map) {
+  const T = map.terrain, beam = boxUV(cbox(0.16, 2.2, 0.16, 0.02), 1), q = new THREE.Quaternion(), e = new THREE.Euler(), m = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
+  for (const s of [1, -1]) {
+    if (map.camp && s > 0) continue; const yaw = s > 0 ? 0 : Math.PI, clear = (x, z) => T.trench(x * s, z * s).d > 5;
+    for (const [x, z, r] of [[-14, 158, 2.2], [17, 151, 2], [-60, 163, 2.4], [62, 168, 2.2], [25, 177, 1.8], [-88, 152, 2], [92, 156, 2.2]]) { if (!clear(x, z)) continue; const p = new Site(map, x * s, z * s, yaw); map._gunPit(p, r); map._crates(x * s + 0.8, (z + 0.9) * s, p.y, yaw, 2); map.cover.push({ x: x * s, z: z * s, r: 0 }); }
+    for (const [x, z] of [[-23, 170], [8, 173], [70, 154], [-71, 176]]) if (clear(x, z)) { map._crates(x * s, z * s, T.base(x * s, z * s), yaw, 5); map.cover.push({ x: x * s, z: z * s, r: 0 }); }
+    for (let i = 0; i < 12; i++) { const x = (-110 + i * 20 + (i % 3) * 3) * s, z = (149 + (i * 7) % 11) * s; if (Math.abs(x) < 9 || T.trench(x, z).d < 4) continue; const y = T.base(x, z) + 0.6; for (const [a, b] of [[0.9, 0], [-0.9, 0.4], [0.2, 0.95]]) { q.setFromEuler(e.set(a, i * 1.7 + b, b)); map.batch.add(beam, m.compose(new THREE.Vector3(x, y, z), q, one), 'metal', 0x6b4a36); map.world.addBox(x, y, z, 0.09, 1.1, 0.09, q.clone(), { kind: 'metal' }); } map.cover.push({ x, z, r: 0 }); }
+    map.wrecks.push([-36 * s * (map.kind ? 1 : 0.55), 148 * s, 0.8 + (s < 0 ? Math.PI : 0)]);
+  }
+}
+
 /** Runway, hangars, tower, balloon and searchlights behind each base. */
 export function* airfield(map) {
-  const R = map.R, B = map.batch, T = map.terrain, deco = map.deco, std = (g) => boxUV(g, 0.5); void T;
+  const R = map.R, B = map.batch, T = map.terrain, deco = map.deco, std = (g) => boxUV(g, 0.5); void T; outposts(map);
   for (const tm of [0, 1]) {
     const q = TEAM[tm].s, yaw = tm ? Math.PI : 0, mk = (x, z, r = 0) => new Site(map, x * q, far(z) * q, yaw + r), f = mk(0, 270); // runway
     for (let x = -120; x <= 120; x += 20) { f.solid('concrete', 19.9, 0.3, 17, x, -0.05, 2, { tint: 0xa8a29a, uv: 0.25 }); f.geo(new THREE.BoxGeometry(7, 0.02, 0.35), 'wood', x, 0.115, 2, { tint: 0xffffff }); for (const z of [-6.8, 10.8]) { f.geo(boxUV(tube(0.06, 0.08, 0.2, 8).rotateX(Math.PI / 2), 1), 'lamp', x, 0.2, z); map.glows.push(f.pt(x, 0.35, z)); } }

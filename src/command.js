@@ -40,14 +40,14 @@ class Platoon {
   drop(s) { s.unit = null; s.role = 'assault'; s.lane = clamp(s.pos.x + rand(-20, 20), -95, 95); s.goal = s.path = null; s.free = false; }
   /** Nobody is in charge any more: some duck, some run for home. */
   scatter(hurt) { const sg = this.side.team ? -1 : 1; for (const s of this.live) { this.drop(s); s.press = 1; s.duckT = rand(0.5, 2.5); s.stage = 1; s.wait = rand(3, 8); if (Math.random() < 0.55) { s.duckT = 0; s.run = rand(3, 5); s.free = true; s.goal = { x: s.pos.x + rand(-8, 8), z: s.pos.z + sg * rand(14, 26) }; } } this.end(hurt ? 'beaten' : 'lost'); }
-  end(how) { this.over = how; for (const s of this.men) if (s.unit === this) this.drop(s); this.side.P = null; this.side.next = rand(30, 52) * (this.c.hurry || 1); this.c.done++; }
+  end(how) { this.over = how; if (this.side.team === 1) { this.c.lastEnd = { charge: 'reached their line and charged', beaten: 'beaten back with heavy losses', lost: 'fell apart when the commander was killed' }[how] || how; this.c.lost = (this.c.lost || 0) + this.men.filter((s) => s.dead).length; } for (const s of this.men) if (s.unit === this) this.drop(s); this.side.P = null; this.side.next = rand(30, 52) * (this.c.hurry || 1); this.c.done++; }
 }
 
 export class Command {
   constructor(A) { this.A = A; this.S = []; this.done = 0; }
   stop() { for (const k of this.S) if (k.P) for (const s of k.P.men) s.unit = null; this.S = []; }
   start(map) {
-    this.S = []; this.done = 0; const A = this.A, g = A.g; this.open = !map.mid; this.hurry = { easy: 1.5, hard: 0.7 }[g.settings.difficulty] || 1; if (A.remote || g.test || map.kind === 'ship') return;
+    this.S = []; this.done = 0; this.lost = 0; this.lastEnd = ''; const A = this.A, g = A.g; this.open = !map.mid; this.hurry = { easy: 1.5, hard: 0.7 }[g.settings.difficulty] || 1; if (A.remote || g.test || map.kind === 'ship') return;
     for (const t of [0, 1]) { if (A.list.filter((s) => s.team === t).length < 7) continue; const k = { team: t, sg: t ? -1 : 1, chief: null, next: rand(16, 30), P: null, down: 0 }, f = map.fire[t]; k.front = f.reduce((m, p) => Math.min(m, Math.abs(p.z)), 999); this.S.push(k); this.appoint(k, true); }
   }
   /** Somewhere behind the front where a flag can be seen from the other side. */
@@ -61,11 +61,11 @@ export class Command {
     if (!s.path && !s.goal && flat(k.post, s.pos) > 2.5) this.A._go(s, k.post.x, k.post.z); return true;
   }
   raise(k) {
-    const A = this.A, g = A.g, hum = g.targets(k.team), P = hum.length ? pick(hum).head : null, M = A.map; let x = P && Math.random() < 0.75 ? P.x + rand(-14, 14) : rand(-60, 60); x = clamp(x, -78, 78); const ob = !this.open && M.gens ? pick(M.gens).p : null, goal = ob ? { x: ob.x, z: ob.z } : { x, z: -k.sg * (k.front - 3) }, from = { x: clamp(goal.x + rand(-16, 16), -78, 78), z: k.sg * (k.front + (this.open ? 6 : 0)) }; if (P && this.open && -P.z * k.sg < k.front - 8 && P.z * k.sg < k.front) goal.z = P.z;
-    const L = A.list.filter((s) => s.team === k.team && !s.dead && !s.ride && !s.officer && !s.unit && (!s.K || s.K.walks) && (s.role === 'line' || s.role === 'assault') && !(s.stage === 1 && s.goal)).sort((p, q) => flat(p.pos, from) - flat(q.pos, from)).slice(0, 8); if (L.length < 5) { k.next = 9; return false; } k.P = new Platoon(this, k, L, from, goal); k.chief.point = 2.5; return true;
+    const A = this.A, g = A.g, hum = g.targets(k.team), P = hum.length ? pick(hum).head : null, M = A.map, O = k.plan?.t > g.time ? k.plan : null; /* orders from ChatGPT, if it is in command */ k.plan = null; let x = O ? { left: -46, centre: 0, right: 46 }[O.attack] ?? (P ? P.x : 0) + rand(-5, 5) : P && Math.random() < 0.75 ? P.x + rand(-14, 14) : rand(-60, 60); x = clamp(x, -78, 78); const ob = !this.open && M.gens ? (O ? [...M.gens].sort((p, q) => Math.abs(p.p.x - x) - Math.abs(q.p.x - x))[0] : pick(M.gens)).p : null, goal = ob ? { x: ob.x, z: ob.z } : { x, z: -k.sg * (k.front - 3) }, from = { x: clamp(goal.x + rand(-16, 16), -78, 78), z: k.sg * (k.front + (this.open ? 6 : 0)) }; if (P && this.open && -P.z * k.sg < k.front - 8 && P.z * k.sg < k.front) goal.z = P.z;
+    const L = A.list.filter((s) => s.team === k.team && !s.dead && !s.ride && !s.officer && !s.unit && (!s.K || s.K.walks) && (s.role === 'line' || s.role === 'assault') && !(s.stage === 1 && s.goal)).sort((p, q) => flat(p.pos, from) - flat(q.pos, from)).slice(0, O?.men || 8); if (L.length < 5) { k.next = 9; return false; } k.P = new Platoon(this, k, L, from, goal); if (O) { k.P.smoke = O.smoke; k.P.flank = { left: 1, right: -1 }[O.flank] ?? k.P.flank * 0.25; if (O.grudge && P) for (const s of L) s.last = { x: P.x, y: P.y, z: P.z, t: g.time }; } k.chief.point = 2.5; return true;
   }
   /** Tell the people they are coming for, and blind them with smoke first. */
-  sent(p) { const A = this.A, g = A.g, t = p.side.team; g.audio.play('horn', { pos: a.set(p.at.x, 3, p.at.z), gain: 1, ref: 40, rate: 0.85 }); if (this.open) for (const s of [-1, 0, 1]) { const q = V(p.at.x + (p.aim.x - p.at.x) * 0.42 + s * 9, 0, p.at.z + (p.aim.z - p.at.z) * 0.42); q.y = A.map.height(q.x, q.z) + 1; g.veil(q, 6.5, 13); } const k = this.S.find((q) => q.team === t); if (k.chief) k.chief.point = 2; this.tell(1 - t, 'PLATOON COMING', 3.4, 'Kill the commander with the flag to stop them'); }
+  sent(p) { const A = this.A, g = A.g, t = p.side.team; g.audio.play('horn', { pos: a.set(p.at.x, 3, p.at.z), gain: 1, ref: 40, rate: 0.85 }); if (p.smoke ?? this.open) for (const s of [-1, 0, 1]) { const q = V(p.at.x + (p.aim.x - p.at.x) * 0.42 + s * 9, 0, p.at.z + (p.aim.z - p.at.z) * 0.42); q.y = A.map.height(q.x, q.z) + 1; g.veil(q, 6.5, 13); } const k = this.S.find((q) => q.team === t); if (k.chief) k.chief.point = 2; this.tell(1 - t, 'PLATOON COMING', 3.4, 'Kill the commander with the flag to stop them'); }
   tell(team, t, s, sub) { const g = this.A.g; if (g.team === team) g.say(t, s, true, sub); g.net.tell('say', { a: t, s, b: true, c: sub, m: team }); }
   /** Somebody died. */
   fell(s, o) {

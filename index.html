@@ -10,8 +10,9 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:#0b0c09;color:#e9e2cf;font:18px/1.45 "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;display:block}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(20px,5vw,72px);gap:18px;background:linear-gradient(to top,rgba(8,9,6,.92),rgba(8,9,6,.35) 60%,rgba(8,9,6,.15))}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto;padding:clamp(20px,5vw,72px);gap:18px;background:linear-gradient(to top,rgba(8,9,6,.92),rgba(8,9,6,.35) 60%,rgba(8,9,6,.15))}
 h1{font-size:clamp(64px,13vw,176px);line-height:.82;letter-spacing:-.02em;font-weight:700;color:#ffb648}
+#menu>:first-child{margin-top:auto}
 #menu p{max-width:34em;font-size:clamp(17px,1.5vw,21px)}
 .row{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
 button{font:700 24px/1 inherit;font-family:inherit;padding:18px 30px;border:2px solid #ffb648;background:#ffb648;color:#1a1406;cursor:pointer}
@@ -22,6 +23,7 @@ button.small{font-size:18px;padding:12px 18px}
 .me{align-items:center}.me label{font-weight:700}
 #name{font:700 20px/1 inherit;font-family:inherit;width:9em;padding:12px 14px;border:2px solid #6b7156;background:#14170f;color:#e9e2cf}
 #name:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#ai{max-width:46em;color:#cfc8b2;font-size:16px}#ai summary{cursor:pointer;font-weight:700;font-size:18px;padding:6px 0}#ai p{font-size:16px;margin:8px 0}#ai .fine{color:#a9a38e;font-size:14px}#ai-key{font:16px/1 monospace;width:16em;max-width:100%;padding:12px 14px;border:2px solid #6b7156;background:#14170f;color:#e9e2cf}#ai-key:focus-visible,#ai summary:focus-visible{outline:3px solid #fff;outline-offset:3px}#ai-note{min-height:1.4em}
 #note{color:#a9a38e;font-size:16px;min-height:1.4em}
 #hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000}
 #hud .x{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008}
@@ -39,6 +41,11 @@ button.small{font-size:18px;padding:12px 18px}
 <p>Jump from the plane, land in the trenches, steal the launch code. Best on a Quest 3 or 3S, straight from the headset browser.</p>
 <div class="row"><button id="vr" disabled>Enter VR</button><button id="flat" class="alt" disabled>Play with mouse</button></div>
 <div class="row me"><label for="name">Your name</label><input id="name" maxlength="12" autocomplete="off" spellcheck="false"><button id="voice" class="alt small">Turn on voice chat</button></div>
+<details id="ai"><summary id="ai-sum">Let ChatGPT command the enemy</summary>
+<p>Needs your own OpenAI API key. ChatGPT then plans the enemy attacks and talks to you over the radio. A battle asks it about 20 short questions, which costs you around one cent.</p>
+<form class="row me" onsubmit="return false"><label for="ai-key">API key</label><input id="ai-key" type="password" autocomplete="off" spellcheck="false"><button id="ai-try" type="button" class="alt small">Save and test</button><button id="ai-del" type="button" class="alt small" hidden>Remove key</button></form>
+<p class="fine">The key stays in this browser and is only sent to OpenAI. Your friends never get it. Use a key made just for this game, with a spending limit, and not on a shared computer.</p>
+<div id="ai-note" role="status"></div></details>
 <div id="note" role="status">Loading</div>
 </main>
 <script type="module" src="./src/main.js"></script>
