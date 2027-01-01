@@ -21,8 +21,8 @@ await step('HEADSHOT', 'GRENADE', async (o) => { await at(9, 166.5); await T.tic
 await step('GRENADE', 'KNIFE', async () => { await at(-12, 165); game.addProj({ type: 'grenade', team: 0, by: 'player', pos: new V(-12, game.map.height(-12, 148) + 1.5, 149), vel: new V(0, 0, 0), t: 2.9, fuse: 3.4 }); await T.tick(60); });
 await step('KNIFE', 'TAKE COVER', async () => { await at(-16.6, 169.2); const s = C.straw.at; game.stab(new V(s.x, s.y + 0.7, s.z), new V(0, 0, -3)); });
 await page.evaluate(async () => { const P = game.player; P.place(-12, game.map.height(-12, 173) + 1, 173, 0.9); await T.tick(6); game.objective.place(); }); await g.look('camp-cover');
-await step('TAKE COVER', 'YOUR WRIST', async (o) => { await at(-20, 176, 1.1); o.in = C.near(-20, 176, 2.6); o.door = !!C.door; C.door.toggle(); await T.tick(120); });
-await step('YOUR WRIST', 'FLARE', async () => { C.door.toggle(); await T.move(0, T.rel(-0.12, -0.1, -0.35)); await T.tap(0, 'x-button'); await T.tick(100); });
+await step('TAKE COVER', 'YOUR WATCH', async (o) => { await at(-20, 176, 1.1); o.in = C.near(-20, 176, 2.6); o.door = !!C.door; C.door.toggle(); await T.tick(120); });
+await step('YOUR WATCH', 'FLARE', async () => { C.door.toggle(); await T.move(0, T.rel(-0.12, -0.1, -0.35)); await T.tap(0, 'x-button'); await T.tick(100); });
 await step('FLARE', 'READ THIS', async () => { await at(19, 172); game.addProj({ type: 'flare', team: 0, by: 'player', pos: P.head.clone(), vel: new V(0, 48, 0), t: 0, dmg: 60 }); await T.tick(10); });
 await g.look('camp-read');
 await step('READ THIS', 'TRUCK', async (o) => { o.p = 0; while (C.L.t === 'READ THIS' && o.p < 9) { const b = C.board.btn.find((k) => k.x > 600 && k.y > 500); b.fn(); o.p++; await T.tick(3); if (C.page >= 5) break; } });
