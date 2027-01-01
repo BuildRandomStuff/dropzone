@@ -11,7 +11,7 @@ export function field(T, x, z) {
 }
 /** Closed outlines at distance `iso` from the trench edge, as evenly spaced points. */
 export function* outlines(T, iso, gap) {
-  const X0 = -118, Z0 = -152, nx = 236 / STEP, nz = 304 / STEP, W = nx + 1, f = new Float32Array(W * (nz + 1)); for (let j = 0; j <= nz; j++) { for (let i = 0; i <= nx; i++) f[j * W + i] = field(T, X0 + i * STEP, Z0 + j * STEP).q - iso || 1e-5; if (j % 90 === 0) yield null; }
+  const X0 = -118, Z0 = -200, nx = 236 / STEP, nz = 400 / STEP, W = nx + 1, f = new Float32Array(W * (nz + 1)); for (let j = 0; j <= nz; j++) { for (let i = 0; i <= nx; i++) f[j * W + i] = field(T, X0 + i * STEP, Z0 + j * STEP).q - iso || 1e-5; if (j % 90 === 0) yield null; }
   const pts = new Map(), adj = new Map(), cross = (i, j, vert) => { const k = (j * W + i) * 2 + vert; if (!pts.has(k)) { const p = f[j * W + i], q = vert ? f[(j + 1) * W + i] : f[j * W + i + 1], t = clamp01(p / (p - q)); pts.set(k, [X0 + (i + (vert ? 0 : t)) * STEP, Z0 + (j + (vert ? t : 0)) * STEP]); } return k; }, link = (p, q) => { (adj.get(p) || adj.set(p, []).get(p)).push(q); (adj.get(q) || adj.set(q, []).get(q)).push(p); };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const A = f[j * W + i] < 0, B = f[j * W + i + 1] < 0, C = f[(j + 1) * W + i + 1] < 0, D = f[(j + 1) * W + i] < 0; if (A === B && B === C && C === D) continue; const e = []; if (A !== B) e.push(cross(i, j, 0)); if (B !== C) e.push(cross(i + 1, j, 1)); if (C !== D) e.push(cross(i, j + 1, 0)); if (D !== A) e.push(cross(i, j, 1)); if (e.length === 2) link(e[0], e[1]); else if (A) { link(e[0], e[3]); link(e[1], e[2]); } else { link(e[0], e[1]); link(e[2], e[3]); } }
   yield null; const out = [], done = new Set();
@@ -25,8 +25,8 @@ const place = (B, g, mat, tint) => { g.computeBoundingBox(); const c = g.boundin
 /** One unbroken skin of earth: floor sheet, side walls and the thrown-up bank along the edge. */
 export function* earth(map) {
   const T = map.terrain, B = map.batch, n = V();
-  for (const team of [0, 1]) for (let bx = -120; bx < 120; bx += 24) for (let b = 0; b < 5; b++) { // floor
-    const X = bx, Z = team ? -152 + b * 24 : 32 + b * 24, id = new Map(), P = [], U = [], C = [], I = [], q = (i, j) => field(T, X + i, Z + j).q, vert = (i, j) => { const k = j * 64 + i; if (id.has(k)) return id.get(k); const x = X + i, z = Z + j, d = field(T, x, z).depth; P.push(x, T.base(x, z) - d - (d < 0.12 ? 0.06 : 0) + noise(x * 1.7, z * 1.7, 5) * 0.05, z); U.push(x * 0.5, z * 0.5); { const w = 1.0 + noise(x * 0.8, z * 0.8, 23) * 0.7; C.push(w, w, w); } id.set(k, id.size); return id.size - 1; };
+  for (const team of [0, 1]) for (let bx = -120; bx < 120; bx += 24) for (let b = 0; b < 7; b++) { // floor
+    const X = bx, Z = team ? -200 + b * 24 : 32 + b * 24, id = new Map(), P = [], U = [], C = [], I = [], q = (i, j) => field(T, X + i, Z + j).q, vert = (i, j) => { const k = j * 64 + i; if (id.has(k)) return id.get(k); const x = X + i, z = Z + j, d = field(T, x, z).depth; P.push(x, T.base(x, z) - d - (d < 0.12 ? 0.06 : 0) + noise(x * 1.7, z * 1.7, 5) * 0.05, z); U.push(x * 0.5, z * 0.5); { const w = 1.0 + noise(x * 0.8, z * 0.8, 23) * 0.7; C.push(w, w, w); } id.set(k, id.size); return id.size - 1; };
     for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) { if (Math.min(q(i, j), q(i + 1, j), q(i, j + 1), q(i + 1, j + 1), q(i + 0.5, j + 0.5)) > 0.4) continue; const a = vert(i, j), c = vert(i + 1, j), d = vert(i, j + 1), e = vert(i + 1, j + 1); I.push(a, d, c, c, d, e); } if (I.length) place(B, geom(P, U, C, I), 'mud', 0xb5a492);
   }
   yield; const loops = yield* outlines(T, 0.1, 0.62);

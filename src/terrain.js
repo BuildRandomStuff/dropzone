@@ -4,7 +4,9 @@ import { outer } from './outland.js';
 import { clamp, clamp01, fbm, noise, smooth, rng, lerp } from './util.js';
 
 // Heightfield with sharp-walled trenches cut into it. Shells dig real craters in it at runtime.
-export const HX = 200, HZ = 300;            // half size of the playable map
+/** How far back the bases stand from where their plans were drawn. */
+export const PUSH = 40, far = (z) => (z > 140 ? z + PUSH : z);
+export const HX = 200, HZ = 340;            // half size of the playable map
 const W = HX * 2 + 1, L = HZ * 2 + 1, WALL = 0.3, CH = 40, SC = 8;
 const INFO = { d: 99, depth: 0, px: 0, pz: 0, seg: null, half: 1.25 };
 
@@ -37,7 +39,7 @@ export class Terrain {
     for (let j = 0; j < L; j++) {
       for (let i = 0; i < W; i++) {
         const x = i - HX, z = j - HZ, az = Math.abs(z), ax = Math.abs(x); if (this.shape) { this.H[j * W + i] = this.shape(x, z); continue; } let h = (fbm(x * 0.018 + 40, z * 0.018 + 40, 4, 11) - 0.5) * 6 + (fbm(x * 0.09 + 9, z * 0.09 + 9, 3, 12) - 0.5) * 1.1;
-        h *= 1 - 0.8 * smooth(135, 158, az) * (1 - smooth(110, 135, ax) * 0.6); h += smooth(178, 200, ax) * 9 * (0.5 + 0.7 * noise(z * 0.03, 3, 5)) + smooth(290, 300, az) * 4; this.H[j * W + i] = h;
+        h *= 1 - 0.8 * smooth(150, 190, az) * (1 - smooth(110, 135, ax) * 0.6); h += smooth(178, 200, ax) * 9 * (0.5 + 0.7 * noise(z * 0.03, 3, 5)) + smooth(330, 340, az) * 4; this.H[j * W + i] = h;
       }
       if (j % 12 === 0) yield { p: 0.3 * j / L, label: 'Shaping the front' };
     }

@@ -1,4 +1,5 @@
 import { V, clamp, pick, rand } from './util.js';
+import { salute } from './salute.js';
 
 /*
   Commanders and the platoons they send. One officer per side stands behind the lines with a flag on his back and two
@@ -13,10 +14,10 @@ class Platoon {
   _face() { const x = this.aim.x - this.at.x, z = this.aim.z - this.at.z, l = Math.hypot(x, z) || 1; this.dx = x / l; this.dz = z / l; return l; }
   place(lat, back) { return { x: this.at.x - this.dz * lat - this.dx * back, z: this.at.z + this.dx * lat - this.dz * back }; }
   get live() { return this.men.filter((s) => !s.dead && s.unit === this); }
-  speed(s) { return { muster: 4, march: 2.9, flank: s.slot & 1 ? 4.6 : 2, bound: 4.4 }[this.phase] || 3.5; }
+  speed(s) { return { muster: 4, parade: 1, march: 2.9, flank: s.slot & 1 ? 4.6 : 2, bound: 4.4 }[this.phase] || 3.5; }
   /** Where this man should be right now, or null to stay and shoot. */
   post(s) {
-    const k = s.slot; if (this.phase === 'muster') return this.place(...SHAPES.column(k)); if (this.phase === 'march') { const p = SHAPES[this.shape](k, this.n); return this.place(p[0], p[1] - 1.5); }
+    const k = s.slot; if (this.phase === 'muster' || this.phase === 'parade') return this.place(...SHAPES.column(k)); if (this.phase === 'march') { const p = SHAPES[this.shape](k, this.n); return this.place(p[0], p[1] - 1.5); }
     if (this.phase === 'flank') return k & 1 ? { x: this.side2.x + (k - 3) * 0.9, z: this.side2.z + (k % 3) * 1.1 } : this.place((k - this.n / 2) * 1.9, 0); return this.turn === (k & 1) ? s.hop : null;
   }
   order(s) { const p = this.post(s); if (!p) { s.goal = null; return; } const d = flat(p, s.pos); if (d < 1.3) return; if (this.c.open || d < 7) { s.path = null; s.free = true; s.goal = p; } else if (!s.path) { s.free = false; s.goal = null; this.c.A._go(s, p.x, p.z); } }
@@ -24,11 +25,14 @@ class Platoon {
   update(dt) {
     const A = this.c.A, g = A.g, L = this.live; this.t += dt; if (L.length < Math.max(2, this.n * 0.4)) { this.scatter(true); return; }
     let seen = null; for (const s of L) if (s.target && s.seen > 0.4 && s.tdist < 52) { const T = s.target; seen = T.isPlayer ? T.head : T.pos; break; } if (seen) for (const s of L) if (!s.target) s.last = { x: seen.x, y: seen.y, z: seen.z, t: g.time, err: 1 }; // one shouts, everybody knows
-    if (this.phase === 'muster') { const r = L.filter((s) => flat(this.post(s), s.pos) < 5).length; if ((r >= L.length * 0.75 && this.t > 3) || this.t > 22) { this.go('march'); this.c.sent(this); } return; }
+    if (this.phase === 'muster') { const r = L.filter((s) => flat(this.post(s), s.pos) < 5).length; if ((r >= L.length * 0.75 && this.t > 3) || this.t > 22) { this.go('parade'); this._parade(); } return; }
+    if (this.phase === 'parade') { if (this.t > 2.6 || seen) { for (const s of L) s.sal = 0; this.go('march'); this.c.sent(this); } return; }
     if (this.phase === 'march') { const lag = L.reduce((x, s) => x + flat(this.post(s), s.pos), 0) / L.length, left = this._face(); if (lag < 4.5) { this.at.x += this.dx * 2.7 * dt; this.at.z += this.dz * 2.7 * dt; } if ((seen && left < 75) || left < 32 || this.t > 50) { const w = clamp(left * 0.35, 9, 22); this.side2 = this.place(this.flank * w, -left * 0.25); this.side2.x = clamp(this.side2.x, -108, 108); this.go('flank'); } return; }
     if (this.phase === 'flank') { const F = L.filter((s) => s.slot & 1), r = F.filter((s) => flat(this.post(s), s.pos) < 6).length; if (!F.length || r >= F.length * 0.6 || this.t > 13) { this.turn = 1; this.go('bound'); this._hop(); } return; }
     const mid = L.reduce((x, s) => x + flat(this.aim, s.pos), 0) / L.length; if (mid < 15 || this.t > 30) { this.charge(); return; } this.swap += dt; const M = L.filter((s) => (s.slot & 1) === this.turn); if (this.swap > 4.5 || (this.swap > 1.5 && M.every((s) => !s.hop || flat(s.hop, s.pos) < 1.6))) { this.turn ^= 1; this._hop(); }
   }
+  /** Formed up: they salute their commander, he salutes back, and off they go. */
+  _parade() { const c = this.side.chief, at = c ? c.pos : { x: this.at.x - this.dx * 30, z: this.at.z - this.dz * 30 }; for (const s of this.live) if (!s.target) salute(s, 1.9, at, 0.15 + s.slot * 0.05); if (c && !c.target) salute(c, 1.5, this.at, 0.7); }
   _hop() { this.swap = 0; const C = this.c.A.map.cover; for (const s of this.live) { if ((s.slot & 1) !== this.turn) continue; const x = this.aim.x - s.pos.x, z = this.aim.z - s.pos.z, l = Math.hypot(x, z) || 1, st = Math.min(l - 4, rand(9, 12)); let p = { x: s.pos.x + x / l * st + rand(-1.5, 1.5), z: s.pos.z + z / l * st }, bd = 5; if (this.c.open) for (const k of C) { const d = flat(k, p); if (d < bd) { bd = d; p = { x: k.x - x / l * (k.r + 0.7), z: k.z - z / l * (k.r + 0.7) }; } } s.hop = p; s.goal = null; s.path = null; s.held = 0; } }
   charge() {
     const A = this.c.A, M = A.map, f = M.fire[1 - this.side.team]; for (const s of this.live) { this.drop(s); s.stage = 1; s.wait = 0; s.crouchTo = 0; if (this.c.open) { const k = pick(f.filter((q) => Math.abs(q.x - this.aim.x) < 22)) || pick(f); s.goal = { x: k.x, z: k.z + (s.team ? 1 : -1) * 1.2, last: true }; s.free = true; } else { const l = [...(M.mid || []), ...f].filter((q) => !q.busy && flat(q, this.aim) < 24); s.stage = 0; if (l.length) { s.spot = pick(l); s.spot.busy = s; } } } A.g.audio.play('whistle', { pos: a.set(this.aim.x, 2, this.aim.z), gain: 0.9, rate: 1.6, ref: 30 }); this.end('charge');

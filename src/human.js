@@ -57,6 +57,7 @@ export function camping(A, dt) {
 /** Every frame: aim, breathe, duck, reload and shoot. */
 export function fight(s, dt, A, bang) {
   const g = A.g, t = now(A), near = s.pos.distanceToSquared(g.player.head) < 900; s.kick *= Math.exp(-12 * dt); s.flinch *= Math.exp(-5 * dt); s.press = Math.max(0, s.press - dt * 0.22); s.duckT -= dt; s.run -= dt; s.roll += (s.rollTo - s.roll) * damp(6, dt); s.climb *= Math.exp(-5 * dt);
+  if (s.sal > 0 && !(s.salIn > 0)) { s.crouchTo = 0; s.burst = 0; s.aimW += (0 - s.aimW) * damp(9, dt); if (s.press > 0.45 || (s.target && !(s.truce > t))) s.sal = 0; return; } if (s.truce > t) { s.target = null; s.burst = 0; s.cd = Math.max(s.cd, 0.6); if (s.press > 0.5) s.truce = 0; }
   if (s.toss > 0) { const was = s.toss; s.toss -= dt; s.crouchTo = 0; if (was > 0.35 && s.toss <= 0.35) letGo(s, A); s.aimW += (0 - s.aimW) * damp(8, dt); return; }
   let T = s.target; if (T?.dead) T = s.target = null; const mem = !T && s.last ? t - s.last.t : 99, blind = mem < 1.8 + s.nerve * 3.4, busy = s.rel > 0 || s.duckT > 0; s.watch = T ? null : mem < 7 ? s.last : null;
   if (s.rel > 0) { const was = s.rel; s.rel -= dt; if (near && was > 1.7 && s.rel <= 1.7) g.audio.play('magOut', { pos: s.pos, gain: 0.5 }); if (near && was > 0.8 && s.rel <= 0.8) g.audio.play('magIn', { pos: s.pos, gain: 0.5 }); if (s.rel <= 0) { s.mag = MAG; if (near) g.audio.play('rackFwd', { pos: s.pos, gain: 0.4 }); } } else if (s.mag <= 0 || (s.mag < 17 && !T && !blind && s.move < 1)) { s.rel = rand(2.1, 2.9); s.burst = 0; }

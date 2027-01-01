@@ -5,7 +5,7 @@ import { earth, boards } from './trench.js';
 import * as THREE from 'three';
 import { TEX, Screen } from './textures.js';
 import { cbox, tube, merge, paint, boxUV, Batcher, plump } from './geo.js';
-import { Terrain, HX, HZ } from './terrain.js';
+import { Terrain, HX, HZ, far } from './terrain.js';
 import { World } from './physics.js';
 import { rng, V, lerp, noise, clamp } from './util.js';
 
@@ -38,7 +38,7 @@ class Site {
 const TEAM = [{ s: 1, cloth: 0x59603f, sign: 'ALLIED' }, { s: -1, cloth: 0x5b3b34, sign: 'ENEMY' }];
 
 /** Ground levelled for everything in a base, seen from its own side. */
-export const BASE_PADS = [[0, 220, 11], [26, 222, 6], [-26, 222, 6], [-58, 186, 9], [62, 218, 8], [16, 204, 5], [-72, 224, 8], [14, 176, 5], [-14, 176, 5], [-96, 166, 4], [-76, 168, 4], [62, 168, 4], [82, 166, 4], [102, 168, 4], [36, 78, 5], [-34, 78, 5], [-102, 200, 4], [98, 200, 4]];
+export const BASE_PADS = [[0, 220, 11], [26, 222, 6], [-26, 222, 6], [-58, 186, 9], [62, 218, 8], [16, 204, 5], [-72, 224, 8], [14, 176, 5], [-14, 176, 5], [-96, 166, 4], [-76, 168, 4], [62, 168, 4], [82, 166, 4], [102, 168, 4], [36, 78, 5], [-34, 78, 5], [-102, 200, 4], [98, 200, 4]].map(([x, z, r]) => [x, far(z), r]);
 
 export class TrenchMap {
   constructor(scene, quality) {
@@ -47,20 +47,20 @@ export class TrenchMap {
   }
   get height() { return this.terrain.height; }
   /** The part of the map that gets worked-out light. */
-  lightArea() { let lo = 9, hi = -9; for (let z = -240; z <= 240; z += 6) for (let x = -136; x <= 136; x += 4) { const h = this.terrain.height(x, z); if (h < lo) lo = h; if (h > hi) hi = h; } const y0 = Math.floor(lo - 0.3); this.lightSpan = [lo, hi]; return { x0: -140, x1: 140, z0: -248, z1: 248, y0, ny: clamp(Math.ceil(Math.min(hi, 6) + 3.5 - y0), 8, 16) }; }
+  lightArea() { let lo = 9, hi = -9; for (let z = -280; z <= 280; z += 6) for (let x = -136; x <= 136; x += 4) { const h = this.terrain.height(x, z); if (h < lo) lo = h; if (h > hi) hi = h; } const y0 = Math.floor(lo - 0.3); this.lightSpan = [lo, hi]; return { x0: -140, x1: 140, z0: -288, z1: 288, y0, ny: clamp(Math.ceil(Math.min(hi, 6) + 3.5 - y0), 8, 16) }; }
 
   *build() {
     const T = this.terrain, R = this.R; const trenches = this._layout(); const craters = [];
-    for (let i = 0; i < 130; i++) { const x = lerp(-125, 125, R()), z = lerp(-150, 150, R() * 0.5 + R() * 0.5); if (Math.abs(z) > 38 && R() < 0.35) continue; const r = 1.6 + R() * R() * 5; if (T.trench(x, z).d < r + 2) continue; craters.push({ x, z, r, d: Math.min(1.9, r * 0.36 + 0.2) }); }
+    for (let i = 0; i < 155; i++) { const x = lerp(-125, 125, R()), z = lerp(-186, 186, R() * 0.5 + R() * 0.5); if (Math.abs(z) > 38 && R() < 0.35) continue; const r = 1.6 + R() * R() * 5; if (T.trench(x, z).d < r + 2 || this.morePads?.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r)) continue; craters.push({ x, z, r, d: Math.min(1.9, r * 0.36 + 0.2) }); }
     const pads = []; for (const t of TEAM) for (const [x, z, r] of BASE_PADS) pads.push({ x: x * t.s, z: z * t.s, r, f: 6 });
     pads.push({ x: 8, z: 0, r: 7, f: 5 });
     const ch = (s) => ({ half: 4.2, pts: [[-150 * s, 190 * s, 0], [-132 * s, 160 * s, 1.6], [-122 * s, 90 * s, 2.9], [-130 * s, 30 * s, 3], [-119 * s, -40 * s, 3], [-127 * s, -110 * s, 2.8], [-112 * s, -168 * s, 2.2], [-100 * s, -190 * s, 0]] });
     this.streams = [ch(1), ch(-1)];
-    pads.push(...PADS.map((p) => ({ ...p }))); yield* T.generate({ craters, pads, flats: FLATS.map((f) => ({ ...f })), channels: this.streams });
+    pads.push(...PADS.map((p) => ({ ...p })), ...(this.morePads || [])); yield* T.generate({ craters, pads, flats: FLATS.map((f) => ({ ...f })), channels: this.streams });
     for (const _ of earth(this)) yield { p: 0.36, label: 'Digging trenches' }; for (const _ of boards(this)) yield { p: 0.38, label: 'Boarding the walls' };
     for (const [i, t] of trenches.entries()) { yield* this._dressTrench(t); if (i % 2) yield { p: 0.4, label: 'Filling sandbags' }; }
     for (let i = 0; i < 2; i++) { yield* this._base(i); yield { p: 0.5, label: 'Building bunkers' }; }
-    yield* this._noMansLand(craters); yield* this._clutter(); yield* scenery(this); yield { p: 0.55, label: 'Stringing wire' };
+    if (this._extra) yield* this._extra(); yield* this._noMansLand(craters); yield* this._clutter(); yield* scenery(this); yield { p: 0.55, label: 'Stringing wire' };
     for (const r of T.buildMesh()) yield { p: 0.55 + r.p * 0.25, label: r.label };
     this.group.add(T.group);
     for (const r of this.batch.build(this.group, this.mats)) yield { p: 0.8 + r.p * 0.17, label: 'Moving in the guns' };
@@ -73,7 +73,7 @@ export class TrenchMap {
       const D = 1.75, f = [], b = []; for (let i = 0; i <= 16; i++) f.push([-112 + 14 * i, i % 2 ? 67 : 59, D]); for (let i = 0; i <= 8; i++) b.push([-84 + 21 * i, i % 2 ? 108 : 100, D]);
       add(t, 'front', f, 1.25); add(t, 'support', b, 1.25);
       add(t, 'comm', [[...f[4]], [-51, 74, D], [-61, 88, D], [...b[1]]], 1.05); add(t, 'comm', [[...f[8]], [6, 73, D], [-5, 88, D], [...b[4]]], 1.05); add(t, 'comm', [[...f[12]], [51, 74, D], [61, 88, D], [...b[7]]], 1.05);
-      add(t, 'comm', [[...b[2]], [-46, 122, D], [-36, 134, D], [-34, 147, 0]], 1.15); add(t, 'comm', [[...b[6]], [46, 122, D], [36, 134, D], [34, 147, 0]], 1.15);
+      add(t, 'comm', [[...b[2]], [-46, 122, D], [-36, 134, D], [-41, 152, D], [-36, 172, D], [-34, 187, 0]], 1.15); add(t, 'comm', [[...b[6]], [46, 122, D], [36, 134, D], [41, 152, D], [36, 172, D], [34, 187, 0]], 1.15);
       add(t, 'sap', [[...f[6]], [-24, 46, 1.5], [-31, 36, 0]], 0.95); add(t, 'sap', [[...f[10]], [32, 47, 1.5], [25, 36, 0]], 0.95);
     }
     return out;
@@ -117,7 +117,7 @@ export class TrenchMap {
   }
 
   *_base(team) {
-    const s = TEAM[team].s, yaw = team ? Math.PI : 0, at = (x, z) => [x * s, z * s], R = this.R, b = this.bases[team], mk = (x, z, y = 0) => new Site(this, x * s, z * s, yaw + y);
+    const s = TEAM[team].s, yaw = team ? Math.PI : 0, at = (x, z) => [x * s, far(z) * s], R = this.R, b = this.bases[team], mk = (x, z, y = 0) => new Site(this, x * s, far(z) * s, yaw + y);
     // Command bunker: pinboard on the back wall, launch terminal on the side
     const c = this._bunker(...at(0, 222), yaw, 13, 9, 3, { door: 1.8, ins: 0.72 }); b.cmd = c; b.inside = c.pt(0, 0, 0); b.door = c.pt(0, 0, -6);
     c.solid('wood', 3.2, 1.5, 0.08, 0, 1.05, 4.44, { tint: 0xb98f62 }); c.solid('wood', 3.4, 0.08, 0.12, 0, 1.82, 4.42, { tint: 0x5d4530, ghost: true }); c.solid('wood', 3.4, 0.08, 0.12, 0, 0.28, 4.42, { tint: 0x5d4530, ghost: true }); b.board = c.pt(0.1, 0.86, 4.36); b.boardYaw = yaw;
@@ -134,7 +134,7 @@ export class TrenchMap {
     for (const [x, z] of [[-96, 166], [-76, 168], [62, 168], [82, 166], [102, 168]]) { const p = mk(x, z); this._gunPit(p, 3.4); this.howitzers.push({ team, site: p, big: false, back: 0, t: R() * 5, yaw }); this._crates(...at(x + 3, z + 3.6), this.height(...at(x + 3, z + 3.6)), yaw, 3); }
     const bg = mk(-58, 186); this._gunPit(bg, 7.4); bg.solid('concrete', 7, 0.5, 10, 0, 0.1, 1); this.howitzers.push({ team, site: bg, big: true, back: 0, t: 6, yaw }); b.bigGun = bg; for (let i = 0; i < 5; i++) bg.geo(paint(tube(0.05, 0.28, 1.1, 12).rotateX(Math.PI / 2), 0x5d5a40), 'metal', 5.2, 0.55, -1 + i * 0.7);
     // Launch silo
-    const si = mk(62, 218); b.silo = si; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; si.solid('concrete', 1.95, 0.8, 0.7, Math.sin(a) * 3.5, 0.2, Math.cos(a) * 3.5, { ry: a, tint: i % 2 ? 0xffffff : 0xd8b34a }); } this.terrain.protect(62 * s, 218 * s, 6);
+    const si = mk(62, 218); b.silo = si; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; si.solid('concrete', 1.95, 0.8, 0.7, Math.sin(a) * 3.5, 0.2, Math.cos(a) * 3.5, { ry: a, tint: i % 2 ? 0xffffff : 0xd8b34a }); } this.terrain.protect(62 * s, far(218) * s, 6);
     // Towers, mast, tents, hedgehogs, fuel
     for (const x of [-102, 98]) this._tower(mk(x, 200)); const ms = mk(-14, 236); ms.solid('metal', 0.5, 17, 0.5, 0, 8.5, 0, { tint: 0x64605a, uv: 1.4 }); for (let i = 1; i < 5; i++) ms.solid('metal', 2.4 - i * 0.35, 0.09, 0.09, 0, 4 + i * 3, 0, { tint: 0x64605a, ghost: true }); b.mast = ms.pt(0, 17.3, 0); ms.geo(new THREE.SphereGeometry(0.18, 8, 6), 'lamp', 0, 17.2, 0);
     for (const [x, z] of [[-96, 226], [-88, 236], [92, 226], [100, 238], [40, 238]]) this._tent(mk(x, z, R() * 0.4), TEAM[team].cloth);
@@ -173,10 +173,10 @@ export class TrenchMap {
     const beam = boxUV(cbox(0.16, 2.2, 0.16, 0.02), 1); for (let i = 0; i < 34; i++) { const x = lerp(-115, 115, R()), z = (R() < 0.5 ? 1 : -1) * lerp(20, 40, R()), y = H(x, z), ry = R() * 6; for (const [a, b] of [[0.9, 0], [-0.9, 0.4], [0.2, 0.95]]) { Q.setFromEuler(E.set(a, ry + b, b)); M.compose(P.set(x, y + 0.6, z), Q, S1); B.add(beam, M, 'metal', 0x6b4a36); this.world.addBox(x, y + 0.6, z, 0.09, 1.1, 0.09, Q.clone(), { kind: 'metal' }); } this.cover.push({ x, z, r: 0 }); }
     yield {};
     // Shattered trees
-    for (let i = 0; i < 190; i++) { const near = i < 46, x = near ? lerp(-118, 118, R()) : (R() < 0.5 ? -1 : 1) * lerp(108, 194, R()), z = near ? lerp(-52, 52, R()) : lerp(-290, 290, R()); if (T.trench(x, z).d < 4 || Math.hypot(x - 8, z) < 9 || (!near && T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX])) continue; this._tree(x, z, R() * 1.0 + 0.7, near); if (i % 20 === 0) yield {}; }
+    for (let i = 0; i < 190; i++) { const near = i < 46, x = near ? lerp(-118, 118, R()) : (R() < 0.5 ? -1 : 1) * lerp(108, 194, R()), z = near ? lerp(-52, 52, R()) : lerp(-330, 330, R()); if (T.trench(x, z).d < 4 || Math.hypot(x - 8, z) < 9 || (!near && T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX])) continue; this._tree(x, z, R() * 1.0 + 0.7, near); if (i % 20 === 0) yield {}; }
     // Reeds and dead grass along the ravines and flanks
     const rg = new THREE.BufferGeometry(), rv = [], ru = [], rn = []; for (const a of [0, 1.05, 2.1]) { const c = Math.cos(a) * 0.5, s = Math.sin(a) * 0.5; for (const [k, y, p, q] of [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 0, 0, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { rv.push(c * k, y, s * k); ru.push(p, q); rn.push(0, 1, 0); } } rg.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); rg.setAttribute('normal', new THREE.Float32BufferAttribute(rn, 3)); this._tuft = rg;
-    for (let i = 0; i < this.quality.reeds; i++) { const flank = R() < 0.5, x = flank ? (R() < 0.5 ? -1 : 1) * lerp(103, 194, R()) : lerp(-130, 130, R()), z = flank ? lerp(-285, 285, R()) : (R() < 0.5 ? -1 : 1) * lerp(112, 240, R()); if (noise(x * 0.08, z * 0.08, 4) < 0.4 || T.trench(x, z).d < 3 || T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX]) continue; const k = 0.5 + R() * 0.8; M.compose(P.set(x, H(x, z) - 0.05, z), Q.setFromEuler(E.set(0, R() * 6, 0)), S1.set(k * 1.3, k, k * 1.3)); B.add(rg, M, 'reed', R() < 0.5 ? 0xcfc49a : 0xa9b088); if (i % 250 === 0) yield {}; } S1.setScalar(1);
+    for (let i = 0; i < this.quality.reeds; i++) { const flank = R() < 0.5, x = flank ? (R() < 0.5 ? -1 : 1) * lerp(103, 194, R()) : lerp(-130, 130, R()), z = flank ? lerp(-325, 325, R()) : (R() < 0.5 ? -1 : 1) * lerp(112, 280, R()); if (noise(x * 0.08, z * 0.08, 4) < 0.4 || T.trench(x, z).d < 3 || T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX]) continue; const k = 0.5 + R() * 0.8; M.compose(P.set(x, H(x, z) - 0.05, z), Q.setFromEuler(E.set(0, R() * 6, 0)), S1.set(k * 1.3, k, k * 1.3)); B.add(rg, M, 'reed', R() < 0.5 ? 0xcfc49a : 0xa9b088); if (i % 250 === 0) yield {}; } S1.setScalar(1);
     // The farmhouse: the last walls standing in the middle
     const f = new Site(this, 8, 0, 0.35); const st = (w, h, d, x, y, z, ry = 0) => f.solid('concrete', w, h, d, x, y, z, { ry, tint: 0xb59a86, uv: 0.7 }); st(5.5, 3.4, 0.4, -1.5, 1.4, -4); st(1.2, 1.1, 0.4, 2.6, 0.3, -4); st(0.4, 2.6, 3, -4.1, 1, -2.6); st(0.4, 4.6, 2.2, -4.1, 2, 2.9); st(3.4, 1.2, 0.4, -2.2, 0.3, 4); st(1.4, 5.8, 1.2, 1.2, 2.6, 3.8); st(0.4, 1.9, 3.4, 4, 0.6, 1.4); f.solid('wood', 5, 0.18, 0.2, -1, 2.4, 0, { rz: 0.42, tint: 0x4b4034 }); f.solid('wood', 4.4, 0.18, 0.2, 0.5, 1.4, 1.2, { rz: -0.35, ry: 0.5, tint: 0x4b4034 }); for (let i = 0; i < 26; i++) { const a = R() * 6.28, d = 1 + R() * 5.5; f.solid('concrete', 0.3 + R() * 0.7, 0.2 + R() * 0.35, 0.3 + R() * 0.5, Math.cos(a) * d, 0.08, Math.sin(a) * d, { ry: R() * 3, rx: (R() - 0.5) * 0.7, tint: 0xa68e7c, ghost: i > 9 }); } T.protect(8, 0, 6); this.cover.push({ x: 6, z: 2, r: 0 }, { x: 6, z: -2, r: 0 });
     for (const c of craters) if (Math.abs(c.z) < 42 && c.r > 2.4) this.cover.push({ x: c.x, z: c.z, r: 0 }); this.wrecks = [[-52, 14, 0.7], [58, -12, 3.6], [-14, -26, 2.4], [30, 27, 5.4]];
@@ -193,10 +193,10 @@ export class TrenchMap {
   *_clutter() {
     const R = this.R, T = this.terrain, B = this.batch, rock = [0, 1, 2].map((k) => { const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = 0.72 + noise(p.getX(i) * 1.7 + k * 9 + 20, p.getY(i) * 1.7 + 20, p.getZ(i) * 2 | 0) * 0.5; p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.7, p.getZ(i) * f * 0.9); } g.computeVertexNormals(); return boxUV(g, 0.4); }), plank = boxUV(new THREE.BoxGeometry(1.5, 0.045, 0.17), 0.6), bag = boxUV(cbox(0.56, 0.18, 0.34, 0.075), 1.4), lid = boxUV(new THREE.SphereGeometry(0.15, 10, 5, 0, 6.283, 0, 1.5).scale(1, 0.78, 1.12), 3), shell = boxUV(new THREE.CylinderGeometry(0.05, 0.055, 0.42, 9), 2), tuft = this._tuft; let n = 0;
     const put = (g, mat, x, z, s, tint, o = {}) => { const y = T.base(x, z); M.compose(P.set(x, y + (o.y || 0), z), Q.setFromEuler(E.set(o.rx || (R() - 0.5) * 0.4, R() * 6.28, o.rz || (R() - 0.5) * 0.4)), S1.setScalar(s)); if (o.sy) { S1.y *= o.sy; M.compose(P, Q, S1); } B.add(g, M, mat, tint); S1.setScalar(1); };
-    for (let i = 0; i < 2100; i++) { const x = lerp(-128, 128, R()), z = (R() < 0.5 ? -1 : 1) * lerp(0, 150, Math.pow(R(), 0.8)), f = T.trench(x, z), d = f.seg ? f.d - f.half : 9; if (d < 0.55 || Math.hypot(x - 8, z) < 6 || (T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX] && d > 3)) continue; const q = R(), clump = noise(x * 0.09 + 7, z * 0.09 + 7, 14); if (q < 0.3) put(rock[i % 3], 'concrete', x, z, 0.05 + R() * R() * 0.34, [0x8d8276, 0x766b60, 0x9a8c7c][i % 3]); else if (q < 0.38) put(plank, 'wood', x, z, 0.6 + R() * 0.6, 0x766a5c, { y: 0.05, rx: (R() - 0.5) * 0.2, rz: (R() - 0.5) * 0.3 }); else if (q < 0.43) put(bag, 'bag', x, z, 1, 0xb5a88f, { y: 0.06 }); else if (q < 0.46) put(lid, 'metal', x, z, 1, 0x5b6044, { rx: R() * 2.5 }); else if (q < 0.5) put(shell, 'metal', x, z, 1, 0xb98f45, { rz: 1.5, y: 0.04 }); else if (clump > 0.42) put(tuft, 'reed', x, z, 0.35 + R() * 0.5, [0xb7a578, 0x9a9468, 0x8b7d58][i % 3], { rx: 0.01, rz: 0.01, y: -0.03, sy: 0.6 + R() * 0.5 }); if (++n % 200 === 0) yield {}; }
+    for (let i = 0; i < 2500; i++) { const x = lerp(-128, 128, R()), z = (R() < 0.5 ? -1 : 1) * lerp(0, 190, Math.pow(R(), 0.8)), f = T.trench(x, z), d = f.seg ? f.d - f.half : 9; if (d < 0.55 || Math.hypot(x - 8, z) < 6 || (T.mask[(Math.round(z) + HZ) * (HX * 2 + 1) + Math.round(x) + HX] && d > 3)) continue; const q = R(), clump = noise(x * 0.09 + 7, z * 0.09 + 7, 14); if (q < 0.3) put(rock[i % 3], 'concrete', x, z, 0.05 + R() * R() * 0.34, [0x8d8276, 0x766b60, 0x9a8c7c][i % 3]); else if (q < 0.38) put(plank, 'wood', x, z, 0.6 + R() * 0.6, 0x766a5c, { y: 0.05, rx: (R() - 0.5) * 0.2, rz: (R() - 0.5) * 0.3 }); else if (q < 0.43) put(bag, 'bag', x, z, 1, 0xb5a88f, { y: 0.06 }); else if (q < 0.46) put(lid, 'metal', x, z, 1, 0x5b6044, { rx: R() * 2.5 }); else if (q < 0.5) put(shell, 'metal', x, z, 1, 0xb98f45, { rz: 1.5, y: 0.04 }); else if (clump > 0.42) put(tuft, 'reed', x, z, 0.35 + R() * 0.5, [0xb7a578, 0x9a9468, 0x8b7d58][i % 3], { rx: 0.01, rz: 0.01, y: -0.03, sy: 0.6 + R() * 0.5 }); if (++n % 200 === 0) yield {}; }
     // Ladders and lanterns in the fire trenches, fires in the wrecks
     for (const s of T.segs) { if (s.kind !== 'front' || R() < 0.35) continue; const sg = s.team ? -1 : 1, sd = s.dx * sg < 0 ? 1 : -1, nx = -s.dz * sd, nz = s.dx * sd, t = s.len * (0.12 + R() * 0.1), x = s.ax + s.dx * t, z = s.az + s.dz * t, y = T.base(x, z), yaw = Math.atan2(-s.dz, s.dx), st = new Site(this, x, z, yaw, y); void sd; if (R() < 0.55) for (const w of [-1, 1]) { const g = boxUV(new THREE.BoxGeometry(0.07, 2.3, 0.05), 1); const lx = x + s.dx * w * 0.22 - nx * (s.half - 0.34), lz = z + s.dz * w * 0.22 - nz * (s.half - 0.34); M.compose(P.set(lx, y - 0.68, lz), Q.setFromAxisAngle(V(s.dx, 0, s.dz), 0.22 * -sd * (nz * 0 + 1) * -1), S1); B.add(g, M, 'wood', 0xa08d72); if (w > 0) for (let k = 0; k < 6; k++) { const g2 = boxUV(new THREE.BoxGeometry(0.48, 0.05, 0.05), 1), h = -1.55 + k * 0.34, lean = (h + 0.68) * 0.22; M.compose(P.set(x - nx * (s.half - 0.34 + lean), y + h, z - nz * (s.half - 0.34 + lean)), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), S1); B.add(g2, M, 'wood', 0xa08d72); } } else { const lx = x - nx * (s.half - 0.16), lz = z - nz * (s.half - 0.16), sl = new Site(this, lx, lz, yaw, y); sl.geo(boxUV(cbox(0.13, 0.03, 0.13, 0.01), 2), 'metal', 0, -0.12, 0, { tint: 0x3a3833 }); sl.geo(boxUV(new THREE.CylinderGeometry(0.035, 0.035, 0.11, 8), 2), 'lamp', 0, -0.2, 0); sl.geo(boxUV(cbox(0.12, 0.03, 0.12, 0.01), 2), 'metal', 0, -0.27, 0, { tint: 0x3a3833 }); this.lamps.push(V(lx + nx * 0.2, y - 0.2, lz + nz * 0.2)); this.glows.push(V(lx, y - 0.2, lz)); } }
-    for (const [x, z] of this.wrecks.slice(0, 3)) this.fires.push({ p: V(x, T.base(x, z) + 1.5, z), k: 1.5 }); for (const s of [1, -1]) for (const [x, z] of [[-20, 171], [22, 173], [-44, 192]]) { const st = new Site(this, x * s, z * s, 0); st.solid('metal', 0.56, 0.8, 0.56, 0, 0.4, 0, { tint: 0x5a4436, c: 0.16 }); this.fires.push({ p: st.pt(0, 0.95, 0), k: 0.7 }); }
+    for (const [x, z] of this.wrecks.slice(0, 3)) this.fires.push({ p: V(x, T.base(x, z) + 1.5, z), k: 1.5 }); for (const s of [1, -1]) for (const [x, z] of [[-20, 171], [22, 173], [-44, 192]]) { const st = new Site(this, x * s, far(z) * s, 0); st.solid('metal', 0.56, 0.8, 0.56, 0, 0.4, 0, { tint: 0x5a4436, c: 0.16 }); this.fires.push({ p: st.pt(0, 0.95, 0), k: 0.7 }); }
   }
 
   _water(craters) {
@@ -210,8 +210,8 @@ export class TrenchMap {
     const N = this.nodes, add = (x, z, y, team, tag) => { N.push({ x, y, z, team, tag, e: [] }); return N.length - 1; }, link = (a, b) => { if (a === b || N[a].e.some((q) => q.n === b)) return; const d = Math.hypot(N[a].x - N[b].x, N[a].z - N[b].z); N[a].e.push({ n: b, d }); N[b].e.push({ n: a, d }); };
     for (const s of this.terrain.segs) { const n = Math.max(2, Math.ceil(s.len / 4) + 1); let prev = -1; for (let i = 0; i < n; i++) { const t = i / (n - 1), x = lerp(s.ax, s.bx, t), z = lerp(s.az, s.bz, t); let id = N.findIndex((q) => Math.hypot(q.x - x, q.z - z) < 0.6); if (id < 0) id = add(x, z, this.height(x, z), s.team, s.kind); if (prev >= 0) link(prev, id); prev = id; } }
     for (let team = 0; team < 2; team++) {
-      const s = TEAM[team].s, y = {}, mk = (k, x, z, inside) => (y[k] = add(x * s, z * s, inside ? this.bases[team].inside.y + 0.05 : this.height(x * s, z * s), team, 'yard')); mk('a', -34, 150); mk('b', 34, 150); mk('m', 0, 152); mk('c', -34, 182); mk('d', 34, 188); mk('e', 0, 205); mk('l', -14, 214); mk('r', 14, 215); mk('f', 0, 214); mk('g', 0, 219, 1); mk('h', 0, 224.6, 1); mk('t', -4.4, 222, 1);
-      for (const [p, q] of ['am', 'bm', 'ac', 'bd', 'ce', 'de', 'ef', 'fg', 'gh', 'gt', 'lf', 'rf', 'cl', 'dr', 'me']) link(y[p], y[q]); for (const [x, k] of [[-34, 'a'], [34, 'b']]) { const i = N.findIndex((q) => q.team === team && Math.hypot(q.x - x * s, q.z - 147 * s) < 1); if (i >= 0) link(i, y[k]); } this.bases[team].yard = y;
+      const s = TEAM[team].s, y = {}, mk = (k, x, z, inside) => (y[k] = add(x * s, far(z) * s, inside ? this.bases[team].inside.y + 0.05 : this.height(x * s, far(z) * s), team, 'yard')); mk('a', -34, 150); mk('b', 34, 150); mk('m', 0, 152); mk('c', -34, 182); mk('d', 34, 188); mk('e', 0, 205); mk('l', -14, 214); mk('r', 14, 215); mk('f', 0, 214); mk('g', 0, 219, 1); mk('h', 0, 224.6, 1); mk('t', -4.4, 222, 1);
+      for (const [p, q] of ['am', 'bm', 'ac', 'bd', 'ce', 'de', 'ef', 'fg', 'gh', 'gt', 'lf', 'rf', 'cl', 'dr', 'me']) link(y[p], y[q]); for (const [x, k] of [[-34, 'a'], [34, 'b']]) { const i = N.findIndex((q) => q.team === team && Math.hypot(q.x - x * s, q.z - 187 * s) < 1); if (i >= 0) link(i, y[k]); } this.bases[team].yard = y;
     }
   }
   nearestNode(x, z, team = -1) { let b = -1, bd = 1e9; for (let i = 0; i < this.nodes.length; i++) { const n = this.nodes[i]; if (team >= 0 && n.team !== team) continue; const d = (n.x - x) ** 2 + (n.z - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; }
@@ -240,4 +240,4 @@ export class BlastDoor {
   _place() { const p = this.st.pt(this.x - this.open * (this.w + 0.35), this.h / 2 + 0.02, this.z); this.mesh.position.copy(p); this.mesh.quaternion.copy(this.st.q); this.map.world.move(this.box, p.x, p.y, p.z, this.st.q); }
   update(dt) { if (this.open === this.target) return; const s = Math.sign(this.target - this.open); this.open = Math.min(1, Math.max(0, this.open + s * dt * 0.9)); this._place(); }
 }
-export { HX, HZ, Screen, Site, TEAM };
+export { HX, HZ, far, Screen, Site, TEAM };

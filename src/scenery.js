@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { boxUV, cbox, merge, paint, tube } from './geo.js';
-import { Site, TEAM } from './map.js';
+import { Site, TEAM, far } from './map.js';
 import { airframe, AIR } from './aircraft.js';
 import { V, lerp, noise } from './util.js';
 
 /** Ground levelled before anything is built: a runway behind each base. */
-export const FLATS = [1, -1].map((s) => ({ x0: -136, x1: 136, z0: s > 0 ? 250 : -288, z1: s > 0 ? 288 : -250, f: 9 }));
+export const FLATS = [1, -1].map((s) => ({ x0: -136, x1: 136, z0: s > 0 ? 290 : -328, z1: s > 0 ? 328 : -290, f: 9 }));
 const HOUSES = [[160, -42, 8, 7, 0.2], [176, -34, 9, 7, 1.5], [158, -18, 7, 6, -0.15], [180, -8, 8, 8, 0.1], [157, 22, 8, 7, 0.25], [178, 30, 9, 7, 1.7], [162, 44, 7, 7, 0.05]], FARM = [[-164, -14, 10, 7, 0.3], [-176, 16, 8, 7, 1.4]];
 export const PADS = [...HOUSES, ...FARM].map(([x, z]) => ({ x, z, r: 6, f: 5 })).concat([{ x: 170, z: 7, r: 9, f: 5 }, { x: -160, z: 34, r: 5, f: 5 }, { x: -78, z: 6, r: 8, f: 7 }]);
 
@@ -40,7 +40,7 @@ export function* scenery(map) {
 export function* airfield(map) {
   const R = map.R, B = map.batch, T = map.terrain, deco = map.deco, std = (g) => boxUV(g, 0.5); void T;
   for (const tm of [0, 1]) {
-    const q = TEAM[tm].s, yaw = tm ? Math.PI : 0, mk = (x, z, r = 0) => new Site(map, x * q, z * q, yaw + r), f = mk(0, 270); // runway
+    const q = TEAM[tm].s, yaw = tm ? Math.PI : 0, mk = (x, z, r = 0) => new Site(map, x * q, far(z) * q, yaw + r), f = mk(0, 270); // runway
     for (let x = -120; x <= 120; x += 20) { f.solid('concrete', 19.9, 0.3, 17, x, -0.05, 2, { tint: 0xa8a29a, uv: 0.25 }); f.geo(new THREE.BoxGeometry(7, 0.02, 0.35), 'wood', x, 0.115, 2, { tint: 0xffffff }); for (const z of [-6.8, 10.8]) { f.geo(boxUV(tube(0.06, 0.08, 0.2, 8).rotateX(Math.PI / 2), 1), 'lamp', x, 0.2, z); map.glows.push(f.pt(x, 0.35, z)); } }
     for (const [x, kind] of [[-88, 'bomber'], [-34, 'recon'], [34, 'jet'], [88, 'gunship']]) { const h = mk(x, 255.5), w = { bomber: 15, recon: 12, jet: 8, gunship: 15 }[kind]; void w; h.geo(airframe(kind, true), 'metal', 0, AIR[kind].gear, 0, { tint: 0xffffff, ry: Math.PI }); const c = h.pt(0, 1.4, 0); map.world.addBox(c.x, c.y, c.z, 1.3, 1.2, 4.5, h.q, { kind: 'metal' }); }
     for (const x of [-61, 61]) { const h = mk(x, 256), g = new THREE.CylinderGeometry(7, 7, 11, 16, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), b = g.clone(), ix = b.index.array; for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]]; const n = b.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); h.geo(boxUV(g, 0.5), 'metal', 0, -0.4, 0, { tint: 0x6a6e5c }); h.geo(boxUV(b, 0.5), 'metal', 0, -0.4, 0, { tint: 0x4c4e44 }); for (const k of [-1, 1]) h.solid('concrete', 0.5, 2.6, 11, k * 6.8, 0.6, 0, { tint: 0x9d978d }); map.lamps.push(h.pt(0, 5.6, 0)); h.geo(boxUV(cbox(1.2, 0.06, 0.2, 0.01), 1), 'lamp', 0, 6.2, 0); for (let i = 0; i < 3; i++) map._crates(...h.pt(-4 + i * 3.6, 0, 3.4).toArray().filter((_, j) => j !== 1), h.y + 0.02, R() * 3, 4); }
