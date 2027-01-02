@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cbox, tube, merge, paint } from './geo.js';
-import { pbr } from './look.js';
+import { pbr, clearAir } from './look.js';
 import { Screen } from './textures.js';
 import { FONT } from './ui.js';
 import { bearing } from './signal.js';
@@ -40,6 +40,6 @@ export class Binos {
   _tape() { a.set(0, 0, -1).applyQuaternion(this.dir); const d = bearing({ x: 0, z: 0 }, a), r = Math.round(d * 4) / 4; if (r === this.last) return; this.last = r; const c = this.scale.g; c.clearRect(0, 0, 512, 64); c.textAlign = 'center'; c.fillStyle = c.strokeStyle = '#ffd9a0'; c.font = `700 24px ${FONT}`; c.lineWidth = 2; for (let t = Math.ceil(d - 8); t <= d + 8; t++) { const x = 256 + (t - d) * 30, n = ((t % 360) + 360) % 360; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, n % 5 ? 9 : 18); c.stroke(); if (!(n % 5)) c.fillText(String(n).padStart(3, '0'), x, 42); } c.fillRect(255, 44, 3, 20); this.scale.tex.needsUpdate = true; }
   /** Draw the far view. Called just before the normal picture. */
   draw(paint) {
-    if (!this.on) return; const g = this.g, r = g.renderer, C = this.cam; if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, samples: 4 }); this.eye.uniforms.t.value = this.rt.texture; } C.position.copy(g.player.head).addScaledVector(a.set(0, 0, -1).applyQuaternion(this.dir), 0.3); C.quaternion.copy(this.dir); C.updateMatrixWorld(); const x = r.xr.enabled, o = r.getRenderTarget(), hands = g.player.hands.map((h) => h.model.visible); r.xr.enabled = false; for (const h of g.player.hands) h.model.visible = false; r.setRenderTarget(this.rt); r.clear(); const fog = g.scene.fog, fd = fog?.density; if (fd) fog.density = fd * 0.55; paint(g.scene, C); if (fd) fog.density = fd; r.setRenderTarget(o); r.xr.enabled = x; g.player.hands.forEach((h, i) => (h.model.visible = hands[i])); void clamp; void q;
+    if (!this.on) return; const g = this.g, r = g.renderer, C = this.cam; if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, samples: 4 }); this.eye.uniforms.t.value = this.rt.texture; } C.position.copy(g.player.head).addScaledVector(a.set(0, 0, -1).applyQuaternion(this.dir), 0.3); C.quaternion.copy(this.dir); C.updateMatrixWorld(); const x = r.xr.enabled, o = r.getRenderTarget(), hands = g.player.hands.map((h) => h.model.visible); r.xr.enabled = false; for (const h of g.player.hands) h.model.visible = false; r.setRenderTarget(this.rt); r.clear(); clearAir(g.scene, g.zomb ? 0.35 : 0.15, () => paint(g.scene, C)); r.setRenderTarget(o); r.xr.enabled = x; g.player.hands.forEach((h, i) => (h.model.visible = hands[i])); void clamp; void q;
   }
 }

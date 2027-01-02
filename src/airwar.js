@@ -29,7 +29,7 @@ class Flyer {
       this.vy -= 14 * dt; d.set(-Math.sin(this.yaw) * 65, this.vy, -Math.cos(this.yaw) * 65); this.pos.addScaledVector(d, dt); this.rol += dt * 4; this.pit = -0.5; this._pose(); g.fx.flame(this.pos, { s0: 3, s1: 1 }); g.fx.smoke(this.pos, { s0: 1.5, s1: 8, life: 4, col: [0.08, 0.08, 0.08], a: 0.7 });
       if (this.pos.y < this.map.height(this.pos.x, this.pos.z)) { this.root.visible = false; g.fx.explosion(this.pos, 3, this.pos.y); g.audio.play('boom', { pos: this.pos, gain: 1.2, ref: 60, travel: true }); }
     }
-    const back = g.net.guest ? this.nk && !this.nk[7] && this.t > 3 : this.t > this.wait; if (back) { this.dead = false; this.hp = this.max; this.root.visible = true; if (g.net.guest) this.pos.set(this.nk[0], this.nk[1], this.nk[2]); else this.enter(); }
+    const back = g.net.guest ? this.nk && !this.nk[7] && this.t > 3 : this.t > (this.wait < 100 && g.station?.so ? this.wait * 0.45 : this.wait); if (back) { this.dead = false; this.hp = this.max; this.root.visible = true; if (g.net.guest) this.pos.set(this.nk[0], this.nk[1], this.nk[2]); else this.enter(); }
   }
   pack() { return [r2(this.pos.x), r2(this.pos.y), r2(this.pos.z), r2(angDiff(0, this.yaw)), r2(this.pit), r2(this.rol), Math.round(this.hp), this.dead ? 1 : 0]; }
   read(k) { this.nk = k; }
@@ -54,7 +54,7 @@ class Flyer {
 export class Bandit extends Flyer {
   constructor(g, map, i, team = 1) { super(g, map, i, team, 'jet'); this.label = 'Enemy fighter'; this.pay = 20; this.rad = 4.5; this.hp = this.max = 130; this.sp = 88; this.wait = 24; this.wp = V(0, 150, 0); this.cd = 2; this.hunt = rand(4, 9) + i * 3; this.enter(true); }
   enter(first) { this.pos.set(rand(-420, 420), rand(150, 260), (first ? -rand(250, 800) : -950) * (this.team ? 1 : -1)); this.yaw = this.team ? Math.PI : 0; this.mode = 'patrol'; this.hp = this.max; this._pose(); }
-  _enemyPlane() { let T = null, bd = 800; for (const s of this.g.stations) if (s.air && s !== this && s.team !== this.team && !s.away && s.act && !s.dead && s.kind !== 'bomber') { if (!s.auto && this.g.stations.filter((k) => k !== this && k.chase === s && !k.dead).length > 1) continue; const l = s.pos.distanceTo(this.pos) * (s.auto ? 1.5 : 1); if (l < bd) { bd = l; T = s; } } return T; }
+  _enemyPlane() { let T = null, bd = 800; for (const s of this.g.stations) if (s.air && s !== this && s.team !== this.team && !s.away && s.act && !s.dead && s.kind !== 'bomber') { if (!s.auto && this.g.stations.filter((k) => k !== this && k.chase === s && !k.dead).length > 1) continue; const l = s.pos.distanceTo(this.pos) * (s.auto ? 1.5 : 1) * (s.chase && s.chase.on ? 0.35 : 1); /* your wingmen go for whoever is behind you */ if (l < bd) { bd = l; T = s; } } return T; }
   _prey() { const g = this.g; if (g.phase !== 'war') return null; const L = g.targets(this.team).filter((p) => !(p === g.player ? g.station?.air : p.armoured && p.head.y > 70)); return L.length ? pick(L) : null; }
   fly(dt) {
     const g = this.g, R = g.rule; this.cd -= dt; this.hunt -= dt;

@@ -59,6 +59,8 @@ export const FILTERS = [
 export const DEF_LOOK = { filter: 'cine', bright: 0.5, contrast: 0.5, color: 0.5 };
 const c = new Color();
 export function setLook(l, renderer, exposure) { const f = FILTERS.find((x) => x.id === l.filter) || FILTERS[0]; D[10] = f.k + (l.contrast - 0.5) * 0.7; D[11] = Math.max(-1, f.s + (l.color - 0.5) * 1.1); D[12] = f.t[0]; D[13] = f.t[1]; D[14] = f.t[2]; D[15] = f.f; renderer.toneMappingExposure = exposure * Math.pow(2, (l.bright - 0.5) * 2.4); }
+/** Good glass cuts through the haze: fog, ground mist and sun glare are thinned to k while a scope or binocular picture is drawn. */
+export function clearAir(scene, k, draw) { const F = scene.fog, f = F?.density, m = D[7], h = D[3]; if (f) F.density = f * k; D[7] = m * k; D[3] = h * Math.min(1, k * 2); try { draw(); } finally { if (f) F.density = f; D[7] = m; D[3] = h; } }
 export function setAir(o) { D.set([o.dir.x, o.dir.y, o.dir.z, o.haze], 0); c.set(o.sun); D.set([c.r, c.g, c.b, o.mist, o.mistH, o.mistY ?? -2], 4); D[16] = o.snow; D[17] = o.wet; }
 export function setFogCol(k, flash, t) { D[20] = k.r; D[21] = k.g; D[22] = k.b; D[18] = flash; D[19] = t; BOX.value[3] = 13 * (0.86 + Math.sin(t * 11) * 0.07 + Math.sin(t * 17.3) * 0.07); BOX.value[7] = 15; }
 /** The headlight of whatever you are driving. One lamp, worked out in every material, with no extra light for the renderer to carry. */

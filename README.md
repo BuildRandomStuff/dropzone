@@ -118,7 +118,8 @@ Press ZOMBIE APOCALYPSE on the mission board in the plane. It works on every map
 | Grenade | Y, lift it to your mouth, trigger to pull the pin, squeeze grip, throw |
 | Parachute | Grab your chest strap or press A. Look at the ground where you want to land and it takes you there |
 | Cut your parachute | Swing your knife above your head. You have one spare. Falls from under about 29 metres don't hurt |
-| Tanks, helicopters, planes | Thumbsticks or the levers, both always work. In the tank, push the stick where you want to go. Guns follow your eyes. B gets you out |
+| Tanks, helicopters, planes | Thumbsticks or the levers, both always work. Guns follow your eyes. B gets you out |
+| Tank crew | Look at a place and press A: the driver takes you there and steers round whatever is in the way. Look near an enemy and the gun locks on. Hold the right trigger: cannon and machine gun do the rest. Push the left stick to drive yourself |
 | Boats | Grab the levers. B gets you out |
 | Trucks | Grab the steering wheel and turn it. Right trigger drives, left trigger brakes and backs up, X is the horn. Soldiers near you climb in the back |
 | Your watch | It is on your left wrist and shows the time, your health, your stims, your orders and a compass, and how high you are while you fall. Raise your hand and look at it, or press X, and it opens with coins, missions and settings |
@@ -130,7 +131,7 @@ Every switch, dial, lamp and screen is the size of the real thing. Touch a switc
 | Switch | What it does |
 |---|---|
 | LIGHTS, CABIN | Headlights outside, red or green light inside |
-| AMMO, SMOKE, HATCH (tank) | Explosive or armour piercing shells, a smoke screen nobody can aim through, and climbing up to look out. A also opens and shuts the hatch |
+| AMMO, SMOKE, HATCH (tank) | Explosive or armour piercing shells, a smoke screen nobody can aim through, and climbing up to look out. Holding A also opens and shuts the hatch |
 | GUN, HOVER (helicopter) | Swap the triggers between gun and rockets, and stop by itself when you let go |
 | FAST GUN or CARPET (jet, bomber) | Fast or heavy gun, a carpet of bombs or one at a time |
 | AUTO (planes) | The autopilot circles the battle while you shoot |
@@ -138,7 +139,9 @@ Every switch, dial, lamp and screen is the size of the real thing. Touch a switc
 
 ## Planes
 
-Go into your command room and touch a plane on the board. You start in the air, far behind your lines, and fly in. The right stick steers and the left stick sets the speed. Press B to jump out.
+Go into your command room and touch a plane on the board. You start in the air, far behind your lines, and fly in. The right stick steers and the left stick sets the speed. Hold A to boost and tap X to dodge hard to the side, which also shakes off a fighter behind you. Flying low fills the boost. Press B to jump out.
+
+The guns help you aim once you look at an enemy plane. Every plane you shoot down, every vehicle you destroy and every sixth soldier gives you fuel, rounds and repairs, so a good pilot can stay up for a long time. When your soldiers mark a place with red smoke, hit it: a good strike fills the plane halfway.
 
 | Plane | What it does |
 | --- | --- |

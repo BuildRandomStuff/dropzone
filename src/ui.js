@@ -70,7 +70,7 @@ export class Hud {
   _tablet(dt) {
     const G = this.g, P = G.player, xr = G.input.xr, h = P.hands[0], W = this.wrist.root, I = G.input.hands[0], free = xr && !P.dead && P.mode !== 'cine' && P.mode !== 'fall' && P.mode !== 'chute'; const worn = xr && h.model.visible && P.mode !== 'cine'; this.band.visible = worn; if (worn) { this.band.position.copy(BP0).applyQuaternion(h.model.quaternion).add(h.model.position); this.band.quaternion.copy(h.model.quaternion); } if (!free) { this.pin = false; this.calm = 0; this._wear(dt, false, worn, h); return; }
     p.subVectors(h.raw, P.head); const l = p.length(); q.copy(p).addScaledVector(UPV, 0.14).normalize(); const look = q.dot(P.fwd), still = !h.touch && !h.held && I.grip < 0.4 && h.vel.length() < 1.1; this.calm = still ? Math.min(1, (this.calm || 0) + dt) : 0;
-    if (I.down.a) { this.pin = !this.pin; this.away = 0; G.audio.play('button', { gain: 0.4, ui: true }); G.input.buzz(0, 0.3, 20); } if (this.pin) { this.away = look < 0.5 ? (this.away || 0) + dt : 0; if (this.away > 4) this.pin = false; }
+    if (I.down.a && !(G.station?.so && !this.pin)) { this.pin = !this.pin; this.away = 0; G.audio.play('button', { gain: 0.4, ui: true }); G.input.buzz(0, 0.3, 20); } if (this.pin) { this.away = look < 0.5 ? (this.away || 0) + dt : 0; if (this.away > 4) this.pin = false; }
     const raised = p.y > -0.42 && l < 0.68 && look > (this.wristOn ? 0.8 : 0.9), on = this.pin || (raised && (this.wristOn ? still || this.calm > 0 : this.calm > 0.3)), was = this.wristOn; if (on !== !!was) { this.wristOn = on; this.wrist.redraw(); G.audio.play('button', { gain: 0.16, rate: on ? 1.5 : 1.2, ui: true }); } this._wear(dt, on, worn, h);
   }
   /** The compass at the top of a desktop screen, with your stims beside it. */

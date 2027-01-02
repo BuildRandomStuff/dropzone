@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { V, clamp, damp } from './util.js';
+import { clearAir } from './look.js';
 
 /*
   Glass sights that work like real ones.
@@ -55,6 +56,6 @@ export class Scopes {
   draw(paint) {
     const G = this.gun, g = this.g; if (!G || g.binos?.on) return; const r = g.renderer, C = this.cam, S = G.sight.S, n = g.level >= 2 ? 512 : 768; if (this.n !== n) { this.rt?.dispose(); this.n = n; this.rt = new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, samples: g.level >= 2 ? 2 : 4 }); } G.sight.lens.material.uniforms.t.value = this.rt.texture;
     C.fov = Math.atan(VIEW / S.m) * 114.59; C.updateProjectionMatrix(); G.root.updateMatrixWorld(true); C.position.copy(G.root.localToWorld(a.fromArray(G.def.muzzle))); C.quaternion.copy(this.dir); C.updateMatrixWorld();
-    const x = r.xr.enabled, o = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, off = [G.root, ...g.player.hands.map((h) => h.model)], v = off.map((k) => k.visible); off.forEach((k) => (k.visible = false)); r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.rt); r.clear(); const fog = g.scene.fog, fd = fog?.density, thin = fd && !g.zomb; if (thin) fog.density = fd * 0.6; /* never in the zombie fog */ paint(g.scene, C); if (thin) fog.density = fd; r.setRenderTarget(o); r.xr.enabled = x; r.shadowMap.autoUpdate = sh; off.forEach((k, i) => (k.visible = v[i]));
+    const x = r.xr.enabled, o = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, off = [G.root, ...g.player.hands.map((h) => h.model)], v = off.map((k) => k.visible); off.forEach((k) => (k.visible = false)); r.xr.enabled = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.rt); r.clear(); clearAir(g.scene, g.zomb ? 0.3 : 0.1, () => paint(g.scene, C)); r.setRenderTarget(o); r.xr.enabled = x; r.shadowMap.autoUpdate = sh; off.forEach((k, i) => (k.visible = v[i]));
   }
 }
