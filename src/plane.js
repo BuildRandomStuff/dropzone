@@ -15,7 +15,7 @@ import { DIFF, nextDiff } from './rules.js';
 import { V, clamp, rand, damp, smooth } from './util.js';
 
 const q = new THREE.Quaternion(), a = V();
-export const MAPS = [{ id: 'trenches', name: 'THE TRENCHES', sub: 'Steal the code. Launch the nuke.', on: true }, { id: 'ship', name: 'IRON TIDE', sub: 'Sink their battleship.', on: true }, { id: 'forest', name: 'BLACKWOOD', sub: 'New every time. Find the core.', on: true }, { id: 'city', name: 'RUINED CITY', sub: 'Shut down the robot factory.', on: true }, { id: 'snow', name: 'WHITE PEAK', sub: 'Bury their camp in snow.', on: true }, { id: 'desert', name: 'DUST BASE', sub: 'New every time. Push the crawler.', on: true }];
+export const MAPS = [{ id: 'trenches', name: 'THE TRENCHES', sub: 'Steal the code. Launch the nuke.', on: true }, { id: 'ship', name: 'IRON TIDE', sub: 'Sink their battleship.', on: true }, { id: 'forest', name: 'BLACKWOOD', sub: 'New every time. Find the core.', on: true }, { id: 'city', name: 'RUINED CITY', sub: 'Shut down the robot factory.', on: true }, { id: 'snow', name: 'WHITE PEAK', sub: 'Bury their camp in snow.', on: true }, { id: 'desert', name: 'DUST BASE', sub: 'Open the sky for your bombers.', on: true }];
 
 /** A row of guns you can take. Used in the plane and in each armoury. */
 export class GunRack {

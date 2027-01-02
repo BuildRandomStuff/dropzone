@@ -100,7 +100,7 @@ export class Net {
   on_land() { this.landOk = true; }
   on_fell(m) { if (this.host && this.g.phase !== 'plane' && this.g.oneLife) this.g.over(this.mates.get(m.f)?.name || 'Somebody'); }
   on_over(m) { const g = this.g; if (this.guest && g.phase !== 'plane') g.over(g.player.dead ? '' : String(m.n || 'Somebody').slice(0, 12)); }
-  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') { if (g.plane.rampTo) { g.toPlane(); g.say('THE BATTLE IS OVER', 3, true, 'You were still in the plane'); } return; } if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink', 'bury', 'melt', 'star', 'ram'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
+  on_home() { const g = this.g, o = g.objective; if (g.phase === 'plane') { if (g.plane.rampTo) { g.toPlane(); g.say('THE BATTLE IS OVER', 3, true, 'You were still in the plane'); } return; } if (this.live && g.won === null && ['rise', 'cam', 'boom', 'lost', 'sink', 'bury', 'melt', 'star', 'sky'].includes(o?.stage)) g.win(o.by === g.team); g.toPlane(); } // a slow headset still gets its result
   on_salute(m) { const h = this.mates.get(m.f); if (this.host && this.live && h && Array.isArray(m.p) && Array.isArray(m.d) && [...m.p, ...m.d].every(Number.isFinite)) this.g.salutes.seen(vec(m.p), vec(m.d), h.team, false); }
   on_say(m) { if (!this.live || (m.m !== undefined && m.k === undefined && m.m !== this.g.team)) return; this.g.say(m.a, m.s, m.b, m.c); if (m.k !== undefined) { const o = this.g.objective; o.siren = m.k; o.sirenAt = this.g.map.bases[m.m].mast; } }
   /** The host never waits. Everybody else can land once the host is over the battlefield. */

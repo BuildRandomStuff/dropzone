@@ -81,12 +81,14 @@ The other side is looking too. If one of their soldiers takes a part, he runs ho
 
 ## Dust Base (a new desert every time)
 
-A giant crawler stands between the two camps, and the desert around it is different in every match.
+Missile launchers keep every bomber away. There are three on each side, and the desert around them is different in every match.
 
-1. The crawler drives for the side with more people next to it. If both sides are there, it slows down or stops.
-2. Climb on deck and hold one of the **throttles** to push harder. Its guns fire at whoever is losing.
-3. Its engine breaks down twice on the way. Hold the wrench on its side until it runs again.
-4. Bring it to their gate. If it reaches yours, you lose.
+1. Blow up their three launchers. Hold a **charge** against the side of one until it is planted, then keep them away until it goes off. Tank shells, bombs, plane missiles and grenades work too.
+2. They come for yours. When a charge is on your launcher you hear a siren and see yellow smoke: get there and pull it out before it goes off.
+3. When all three are gone the sky is open. Climb the **lookout** in the middle, take hold of the laser and keep looking at their bunker until it is marked. Everyone can see the red beam, so they will come for you.
+4. Your bombers fly over and flatten their base. If they mark yours first, you lose.
+
+Launchers that still stand fire at your planes and helicopters. You hear the missile coming: dodge when it is close, or use flares. They cannot see the Manta.
 
 ## Zombie apocalypse
 
